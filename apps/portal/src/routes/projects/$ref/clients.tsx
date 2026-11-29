@@ -162,6 +162,10 @@ function ClientsPage() {
                   <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
                     {client.scopes.join(" ") || "no scopes"}
                   </p>
+                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                    {client.useCount.toLocaleString()} token
+                    {client.useCount === 1 ? "" : "s"} issued
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs text-muted-foreground sm:w-56 sm:shrink-0">

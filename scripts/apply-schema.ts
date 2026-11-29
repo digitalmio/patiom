@@ -17,6 +17,7 @@ const files = [
   "packages/schema/sql/0001_patiom.sql",
   "packages/schema/sql/0002_owner_ids.sql",
   "packages/schema/sql/0004_drop_zelko_aliases.sql",
+  "packages/schema/sql/0005_client_usage.sql",
 ];
 const client = createDbClient(connectionString);
 

@@ -75,9 +75,9 @@ When an owner clicks **Set up** on a project:
 1. The portal verifies the project is visible to the OAuth grant.
 2. It checks that `https://<ref>.<ISSUER_BASE>` serves OIDC discovery.
 3. It runs `0003_patiom_schema.sql`, `0001_patiom.sql`,
-   `0002_owner_ids.sql`, and `0004_drop_zelko_aliases.sql` through
-   `POST /v1/projects/{ref}/database/query`. `0003` renames an existing `zelko`
-   schema in place and preserves data.
+   `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`, and
+   `0005_client_usage.sql` through `POST /v1/projects/{ref}/database/query`.
+   `0003` renames an existing `zelko` schema in place and preserves data.
 4. It adds `https://<ref>.<ISSUER_BASE>` as a Custom OIDC provider via
    `POST /v1/projects/{ref}/config/auth/third-party-auth`.
 5. It reads the publishable key from `/v1/projects/{ref}/api-keys`.

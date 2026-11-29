@@ -44,6 +44,15 @@ export interface ClientSummary {
   createdAt: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
+  useCount: number;
+}
+
+export interface TokenStats {
+  total: number;
+  activeClients: number;
+  lastIssuedAt: string | null;
+  daily: Array<{ date: string; count: number }>;
+  topClients: Array<{ clientId: string; name: string | null; count: number }>;
 }
 
 export interface ProjectSummary {
@@ -54,6 +63,10 @@ export interface ProjectSummary {
   registered: boolean;
   issuer: string;
   owner: boolean;
+  clientCount: number;
+  revokedCount: number;
+  tokens7d: number;
+  activeClients7d: number;
 }
 
 export interface ProjectDetail extends ProjectSummary {
@@ -62,4 +75,5 @@ export interface ProjectDetail extends ProjectSummary {
   createdAt: string;
   oidcIssuer: string;
   clients: ClientSummary[];
+  stats: TokenStats;
 }

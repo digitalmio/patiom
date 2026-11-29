@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  BarChart3,
   BookOpen,
   Check,
   ChevronsUpDown,
@@ -206,6 +207,22 @@ function ProjectNav({
               </SidebarMenuButton>
               <SidebarMenuBadge>{detail.clients.length}</SidebarMenuBadge>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === `${base}/analytics`}
+                tooltip="Analytics"
+              >
+                <Link
+                  to="/projects/$ref/analytics"
+                  params={{ ref: detail.ref }}
+                  onClick={closeMobile}
+                >
+                  <BarChart3 />
+                  <span>Analytics</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
@@ -256,6 +273,7 @@ function ProjectNav({
 function sectionTitle(pathname: string, base: string) {
   if (pathname === base || pathname === `${base}/`) return "Overview";
   if (pathname === `${base}/clients`) return "API clients";
+  if (pathname === `${base}/analytics`) return "Analytics";
   if (pathname === `${base}/integration`) return "Integration";
   if (pathname === `${base}/billing`) return "Billing";
   return "Project";

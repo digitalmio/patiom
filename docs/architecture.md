@@ -42,7 +42,7 @@
 
 1. Continue with Supabase (Management API OAuth).
 2. `GET /v1/profile`, `GET /v1/projects`.
-3. Install `0003_patiom_schema.sql`, `0001_patiom.sql`, `0002_owner_ids.sql`, and `0004_drop_zelko_aliases.sql` via Management API SQL. `0003` renames an existing `zelko` schema in place.
+3. Install `0003_patiom_schema.sql`, `0001_patiom.sql`, `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`, and `0005_client_usage.sql` via Management API SQL. `0003` renames an existing `zelko` schema in place.
 4. Add `https://<ref>.patiom.run` via Management API third-party auth.
 5. Fetch the publishable key.
 6. Register the project in Patiom's control plane.
@@ -70,6 +70,17 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
    the project's publishable key.
 5. Supabase RLS/`auth.uid()` binds the client to that user.
 6. Patiom returns the client secret once.
+
+### Usage stats
+
+1. `patiom.verify_client` increments `use_count`, updates `last_used_at`, and
+   inserts a `token_issued` row into `patiom.audit`.
+2. The owner's dashboard reads `public.patiom_token_stats(days)` through the
+   Management API SQL layer. The function aggregates the caller's audit rows.
+3. The home aggregates per-project stats in parallel. There is no central event
+   store; the customer's database remains the source of truth.
+4. Token events are audit rows; `use_count` is the durable counter. Old audit
+   rows can be pruned without losing totals.
 
 ### Machine token
 

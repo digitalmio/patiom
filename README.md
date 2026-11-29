@@ -68,6 +68,8 @@ Implemented and locally verified:
   project onboarding, client CRUD, integration snippets, billing placeholder
 - **Public documentation** at `https://patiom.dev/docs`: getting started, token
   endpoint, RLS, API reference, security, self-hosting, troubleshooting
+- **Usage analytics**: per-client `use_count`, `token_issued` audit events, and
+  dashboard usage panels/charts
 - **Zero-touch `.run` onboarding**: wildcard DNS + route, no per-project custom
   domains
 - **In-place `zelko` → `patiom` migration**, preserving client rows and secrets

@@ -28,6 +28,7 @@ import { Route as ProjectsRefRouteImport } from './routes/projects/$ref'
 import { Route as ApiAuthSignoutRouteImport } from './routes/api/auth/signout'
 import { Route as ApiAuthStartRouteImport } from './routes/api/auth/start'
 import { Route as ProjectsRefIndexRouteImport } from './routes/projects/$ref/index'
+import { Route as ProjectsRefAnalyticsRouteImport } from './routes/projects/$ref/analytics'
 import { Route as ProjectsRefBillingRouteImport } from './routes/projects/$ref/billing'
 import { Route as ProjectsRefClientsRouteImport } from './routes/projects/$ref/clients'
 import { Route as ProjectsRefIntegrationRouteImport } from './routes/projects/$ref/integration'
@@ -127,6 +128,11 @@ const ProjectsRefIndexRoute = ProjectsRefIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProjectsRefRoute,
 } as any)
+const ProjectsRefAnalyticsRoute = ProjectsRefAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => ProjectsRefRoute,
+} as any)
 const ProjectsRefBillingRoute = ProjectsRefBillingRouteImport.update({
   id: '/billing',
   path: '/billing',
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/docs/': typeof DocsIndexRoute
   '/api/auth/signout': typeof ApiAuthSignoutRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/projects/$ref/analytics': typeof ProjectsRefAnalyticsRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
   '/projects/$ref/integration': typeof ProjectsRefIntegrationRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/docs': typeof DocsIndexRoute
   '/api/auth/signout': typeof ApiAuthSignoutRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/projects/$ref/analytics': typeof ProjectsRefAnalyticsRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
   '/projects/$ref/integration': typeof ProjectsRefIntegrationRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/docs/': typeof DocsIndexRoute
   '/api/auth/signout': typeof ApiAuthSignoutRoute
   '/api/auth/start': typeof ApiAuthStartRoute
+  '/projects/$ref/analytics': typeof ProjectsRefAnalyticsRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
   '/projects/$ref/integration': typeof ProjectsRefIntegrationRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/api/auth/signout'
     | '/api/auth/start'
+    | '/projects/$ref/analytics'
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
     | '/projects/$ref/integration'
@@ -257,6 +267,7 @@ export interface FileRouteTypes {
     | '/docs'
     | '/api/auth/signout'
     | '/api/auth/start'
+    | '/projects/$ref/analytics'
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
     | '/projects/$ref/integration'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/docs/'
     | '/api/auth/signout'
     | '/api/auth/start'
+    | '/projects/$ref/analytics'
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
     | '/projects/$ref/integration'
@@ -434,6 +446,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRefIndexRouteImport
       parentRoute: typeof ProjectsRefRoute
     }
+    '/projects/$ref/analytics': {
+      id: '/projects/$ref/analytics'
+      path: '/analytics'
+      fullPath: '/projects/$ref/analytics'
+      preLoaderRoute: typeof ProjectsRefAnalyticsRouteImport
+      parentRoute: typeof ProjectsRefRoute
+    }
     '/projects/$ref/billing': {
       id: '/projects/$ref/billing'
       path: '/billing'
@@ -485,6 +504,7 @@ const DocsRouteChildren: DocsRouteChildren = {
 const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 
 interface ProjectsRefRouteChildren {
+  ProjectsRefAnalyticsRoute: typeof ProjectsRefAnalyticsRoute
   ProjectsRefBillingRoute: typeof ProjectsRefBillingRoute
   ProjectsRefClientsRoute: typeof ProjectsRefClientsRoute
   ProjectsRefIntegrationRoute: typeof ProjectsRefIntegrationRoute
@@ -492,6 +512,7 @@ interface ProjectsRefRouteChildren {
 }
 
 const ProjectsRefRouteChildren: ProjectsRefRouteChildren = {
+  ProjectsRefAnalyticsRoute: ProjectsRefAnalyticsRoute,
   ProjectsRefBillingRoute: ProjectsRefBillingRoute,
   ProjectsRefClientsRoute: ProjectsRefClientsRoute,
   ProjectsRefIntegrationRoute: ProjectsRefIntegrationRoute,

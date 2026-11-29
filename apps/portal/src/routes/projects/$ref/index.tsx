@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CheckCircle2, Fingerprint, KeyRound, RefreshCw, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, KeyRound, RefreshCw, XCircle } from "lucide-react";
 import { useState } from "react";
 import { CopyField } from "@/components/copy-field";
 import { useProject } from "@/components/project-context";
 import { SnippetCard } from "@/components/snippet-card";
-import { SummaryPanel } from "@/components/summary-panel";
+import { UsagePanel } from "@/components/usage-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,14 +14,6 @@ export const Route = createFileRoute("/projects/$ref/")({
   component: ProjectOverviewPage,
 });
 
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="px-4 first:pl-0 last:pr-0">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-medium tracking-[-0.03em]">{value}</p>
-    </div>
-  );
-}
 
 function IssuerCheck({ ref }: { ref: string }) {
   const [pending, setPending] = useState(false);
@@ -107,27 +99,12 @@ function ProjectOverviewPage() {
     <div className="space-y-5">
       <IssuerCheck ref={detail.ref} />
 
-      <SummaryPanel>
-        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:p-5">
-          <div className="flex items-center gap-4">
-            <span className="grid size-14 shrink-0 place-items-center rounded-full border border-signal-ring bg-signal-soft">
-              <Fingerprint className="size-5 text-signal" />
-            </span>
-            <div>
-              <p className="text-sm font-medium">Machine identity is live</p>
-              <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                Clients exchange their key and secret for a 15-minute Supabase JWT.
-                Your database enforces RLS on every request.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 divide-x rounded-lg border bg-surface p-4">
-            <Stat label="Clients" value={active.length} />
-            <Stat label="Revoked" value={detail.clients.length - active.length} />
-            <Stat label="Scopes" value={scopes.size} />
-          </div>
-        </div>
-      </SummaryPanel>
+      <UsagePanel
+        stats={detail.stats}
+        clientCount={detail.clientCount}
+        revokedCount={detail.revokedCount}
+        scopeCount={scopes.size}
+      />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
@@ -215,6 +192,9 @@ function ProjectOverviewPage() {
                   </div>
                   <p className="hidden max-w-[16rem] truncate font-mono text-[10px] text-muted-foreground sm:block">
                     {client.scopes.join(" ") || "no scopes"}
+                  </p>
+                  <p className="hidden w-20 shrink-0 text-right font-mono text-[10px] text-muted-foreground md:block">
+                    {client.useCount.toLocaleString()} use{client.useCount === 1 ? "" : "s"}
                   </p>
                   <Badge variant={client.revokedAt ? "outline" : "success"}>
                     {client.revokedAt ? "revoked" : "active"}

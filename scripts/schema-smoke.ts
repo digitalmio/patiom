@@ -41,7 +41,7 @@ async function asAnon<T>(fn: () => Promise<T>): Promise<T> {
   try {
     await client.query("set local role anon");
     const result = await fn();
-    await client.query("rollback");
+    await client.query("commit");
     return result;
   } catch (error) {
     await client.query("rollback").catch(() => undefined);
@@ -152,6 +152,23 @@ try {
   assert(newSecret !== null, "new secret works after rotate");
   console.log("✓ rotate_client");
 
+  const usage = await asUser(TEST_USER, async () => {
+    const result = await client.query(
+      "select use_count from public.patiom_list_clients() where id = $1",
+      [created.client_id],
+    );
+    return result.rows[0] as { use_count: number } | undefined;
+  });
+  assert((usage?.use_count ?? 0) >= 2, "use_count increments on token issuance");
+
+  const tokenStats = await asUser(TEST_USER, async () => {
+    const result = await client.query("select public.patiom_token_stats(30) as stats");
+    return result.rows[0].stats as { total: number; activeClients: number };
+  });
+  assert(tokenStats.total >= 2, "token stats total counts issued tokens");
+  assert(tokenStats.activeClients >= 1, "token stats counts active clients");
+  console.log("✓ token usage stats");
+
   const revoked = await asUser(TEST_USER, async () => {
     const result = await client.query("select public.patiom_revoke_client($1) as revoked", [
       created.client_id,
@@ -200,6 +217,9 @@ try {
   assert(platformVerified?.email === "owner@example.com", "customer email is stored");
   console.log("✓ platform owner without auth.users");
 
+  await client.query("delete from patiom.audit where user_id = $1", [TEST_USER]);
+  await client.query("delete from patiom.audit where user_id = $1", [OTHER_USER]);
+  await client.query("delete from patiom.audit where user_id = $1", [PLATFORM_OWNER]);
   await client.query("delete from patiom.clients where user_id = $1", [TEST_USER]);
   await client.query("delete from patiom.clients where user_id = $1", [OTHER_USER]);
   await client.query("delete from patiom.clients where user_id = $1", [PLATFORM_OWNER]);

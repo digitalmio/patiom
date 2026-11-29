@@ -21,6 +21,9 @@ function ProjectsHome() {
   const connected = projects.filter((project) => project.registered);
   const available = projects.filter((project) => !project.registered);
   const noSupabaseProjects = projects.length === 0;
+  const totalClients = connected.reduce((sum, project) => sum + project.clientCount, 0);
+  const totalTokens = connected.reduce((sum, project) => sum + project.tokens7d, 0);
+  const totalActive = connected.reduce((sum, project) => sum + project.activeClients7d, 0);
 
   return (
     <AppShell session={session}>
@@ -48,6 +51,36 @@ function ProjectsHome() {
           </Button>
         </div>
       </div>
+
+      {connected.length > 0 ? (
+        <div className="mt-8 overflow-hidden rounded-xl border border-white/10 bg-night p-5 text-white sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/45">
+                Usage · last 7 days
+              </p>
+              <p className="mt-2 text-3xl font-medium tracking-[-0.03em]">
+                {totalTokens.toLocaleString()}{" "}
+                <span className="text-base font-normal text-white/50">tokens issued</span>
+              </p>
+            </div>
+            <div className="flex gap-6 sm:gap-10">
+              {[
+                ["Projects", connected.length],
+                ["Clients", totalClients],
+                ["Active clients", totalActive],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/40">
+                    {label}
+                  </p>
+                  <p className="mt-1 text-xl font-medium">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {connected.length === 0 ? (
         <Card className="mt-8">
@@ -119,6 +152,11 @@ function ProjectsHome() {
                     {project.region ? ` · ${project.region}` : ""}
                     {" · "}
                     {project.issuer.replace(/^https?:\/\//, "")}
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                    {project.clientCount} client{project.clientCount === 1 ? "" : "s"} ·{" "}
+                    {project.tokens7d.toLocaleString()} token
+                    {project.tokens7d === 1 ? "" : "s"} (7d)
                   </p>
                 </div>
                 <Button variant="outline" size="sm" asChild>

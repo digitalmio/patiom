@@ -7,6 +7,7 @@ import type {
   ClientSummary,
   ProjectRecord,
   SessionData,
+  TokenStats,
 } from "./types";
 
 const UUID_RE =
@@ -92,6 +93,70 @@ function toClientSummary(row: Record<string, unknown>): ClientSummary {
     createdAt: String(row.created_at ?? ""),
     lastUsedAt: row.last_used_at ? String(row.last_used_at) : null,
     revokedAt: row.revoked_at ? String(row.revoked_at) : null,
+    useCount: Number(row.use_count ?? 0),
+  };
+}
+
+export const emptyTokenStats: TokenStats = {
+  total: 0,
+  activeClients: 0,
+  lastIssuedAt: null,
+  daily: [],
+  topClients: [],
+};
+
+export async function getTokenStatsForProject(
+  session: SessionData,
+  project: ProjectRecord,
+  days = 30,
+): Promise<TokenStats> {
+  const rows = await ownerQuery(
+    session,
+    project,
+    `select public.patiom_token_stats(${Math.max(1, Math.min(days, 365))}) as stats;`,
+  );
+  const stats = rows[0]?.stats;
+  if (!stats || typeof stats !== "object") return emptyTokenStats;
+  const record = stats as Partial<TokenStats>;
+  return {
+    total: Number(record.total ?? 0),
+    activeClients: Number(record.activeClients ?? 0),
+    lastIssuedAt: record.lastIssuedAt ? String(record.lastIssuedAt) : null,
+    daily: Array.isArray(record.daily)
+      ? record.daily.map((point) => ({
+          date: String(point.date ?? ""),
+          count: Number(point.count ?? 0),
+        }))
+      : [],
+    topClients: Array.isArray(record.topClients)
+      ? record.topClients.map((client) => ({
+          clientId: String(client.clientId ?? ""),
+          name: client.name ? String(client.name) : null,
+          count: Number(client.count ?? 0),
+        }))
+      : [],
+  };
+}
+
+export async function getProjectMetricsForSession(
+  session: SessionData,
+  project: ProjectRecord,
+): Promise<{
+  clientCount: number;
+  revokedCount: number;
+  tokens7d: number;
+  activeClients7d: number;
+}> {
+  const [clients, stats] = await Promise.all([
+    listClientsForProject(session, project),
+    getTokenStatsForProject(session, project, 7).catch(() => emptyTokenStats),
+  ]);
+  const active = clients.filter((client) => !client.revokedAt);
+  return {
+    clientCount: active.length,
+    revokedCount: clients.length - active.length,
+    tokens7d: stats.total,
+    activeClients7d: stats.activeClients,
   };
 }
 

@@ -3,6 +3,7 @@ import schema0001 from "../../../../packages/schema/sql/0001_patiom.sql?raw";
 import schema0002 from "../../../../packages/schema/sql/0002_owner_ids.sql?raw";
 import schema0003 from "../../../../packages/schema/sql/0003_patiom_schema.sql?raw";
 import schema0004 from "../../../../packages/schema/sql/0004_drop_zelko_aliases.sql?raw";
+import schema0005 from "../../../../packages/schema/sql/0005_client_usage.sql?raw";
 import {
   ensureOidcProvider,
   getPublishableKey,
@@ -88,6 +89,10 @@ export function toSummary(
     registered: true,
     issuer: issuerFor(project.ref),
     owner: project.ownerId === user.id,
+    clientCount: 0,
+    revokedCount: 0,
+    tokens7d: 0,
+    activeClients7d: 0,
   };
 }
 
@@ -111,6 +116,10 @@ export async function getProjectsImpl(): Promise<ProjectSummary[]> {
       registered: Boolean(record),
       issuer: issuerFor(project.ref),
       owner: record?.ownerId === session.user.id,
+      clientCount: 0,
+      revokedCount: 0,
+      tokens7d: 0,
+      activeClients7d: 0,
     });
   }
 
@@ -119,6 +128,22 @@ export async function getProjectsImpl(): Promise<ProjectSummary[]> {
     if (record.ownerId && record.ownerId !== session.user.id) continue;
     result.push(toSummary(record, undefined, session.user));
   }
+
+  const { getProjectMetricsForSession } = await import("./clients.server");
+  const recordsByRef = new Map(records.map((record) => [record.ref, record]));
+  await Promise.all(
+    result
+      .filter((project) => project.registered)
+      .map(async (project) => {
+        const record = recordsByRef.get(project.ref);
+        if (!record) return;
+        try {
+          Object.assign(project, await getProjectMetricsForSession(session, record));
+        } catch {
+          // Leave zeroed metrics if the project is not ready yet.
+        }
+      }),
+  );
 
   return result.sort((a, b) => {
     if (a.registered !== b.registered) return a.registered ? -1 : 1;
@@ -195,7 +220,7 @@ export async function onboardProjectImpl(ref: string): Promise<{
   await runQuery(
     session.accessToken,
     ref,
-    `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}`,
+    `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}\n\n${schema0005}`,
   );
   const oidc = await ensureOidcProvider(session.accessToken, ref, issuer);
   const publishableKey = await getPublishableKey(session.accessToken, ref);
@@ -301,9 +326,19 @@ export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
   );
   const managedProject = managed.find((row) => row.ref === ref);
 
-  const { adoptLegacyClients, listClientsForProject } = await import("./clients.server");
+  const {
+    adoptLegacyClients,
+    emptyTokenStats,
+    getTokenStatsForProject,
+    listClientsForProject,
+  } = await import("./clients.server");
   await adoptLegacyClients(session, project).catch(() => undefined);
-  const clients = await listClientsForProject(session, project);
+  const [clients, stats, stats7] = await Promise.all([
+    listClientsForProject(session, project),
+    getTokenStatsForProject(session, project, 30).catch(() => emptyTokenStats),
+    getTokenStatsForProject(session, project, 7).catch(() => emptyTokenStats),
+  ]);
+  const activeClients = clients.filter((client) => !client.revokedAt);
 
   return {
     ref: project.ref,
@@ -318,5 +353,10 @@ export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
     createdAt: project.createdAt,
     oidcIssuer: project.oidcIssuer ?? issuerFor(project.ref),
     clients,
+    stats,
+    clientCount: activeClients.length,
+    revokedCount: clients.length - activeClients.length,
+    tokens7d: stats7.total,
+    activeClients7d: stats7.activeClients,
   };
 }

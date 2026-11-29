@@ -19,6 +19,7 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f packages/schema/sql/0003_patiom_sc
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f packages/schema/sql/0001_patiom.sql
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f packages/schema/sql/0002_owner_ids.sql
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f packages/schema/sql/0004_drop_zelko_aliases.sql
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f packages/schema/sql/0005_client_usage.sql
 ```
 
 `0003` renames `zelko` to `patiom` in place, preserving rows and the pepper.
@@ -33,8 +34,8 @@ require `pgcrypto`.
 ## Tables
 
 - `patiom.clients` — id, user_id (UUID, no FK), email, name, secret_hash,
-  secret_prefix, scopes, timestamps, revoked_at.
-- `patiom.audit` — create/revoke/rotate events.
+  secret_prefix, scopes, use_count, timestamps, revoked_at.
+- `patiom.audit` — create/revoke/rotate and `token_issued` events.
 - `patiom.settings` — HMAC pepper (generated once).
 - `patiom.schema_version`.
 
@@ -51,7 +52,8 @@ PostgREST only exposes the `public` schema by default, so the API calls thin
 | `public.patiom_list_clients()` | authenticated | Metadata for the caller's clients |
 | `public.patiom_revoke_client(p_id)` | authenticated | Revokes one of the caller's clients |
 | `public.patiom_rotate_client(p_id)` | authenticated | Replaces the secret; returns it once |
-| `public.patiom_verify_client(p_client_id, p_client_secret)` | anon/authenticated | Verifies a client secret for the issuer; returns `{user_id,email,scopes}` or null |
+| `public.patiom_verify_client(p_client_id, p_client_secret)` | anon/authenticated | Verifies a client secret for the issuer; increments `use_count`, writes `token_issued`, returns `{user_id,email,scopes,use_count}` or null |
+| `public.patiom_token_stats(p_days)` | authenticated | Daily token counts, active clients, last issuance, top clients for the caller's clients |
 
 The `patiom.*` functions are the internal implementation and are not exposed
 directly.

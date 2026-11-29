@@ -142,6 +142,27 @@ curl -X DELETE https://api.patiom.run/v1/clients/$CLIENT_ID \\
   -H "Authorization: Bearer $SUPABASE_USER_JWT"`}
       />
 
+      <h2>Usage stats</h2>
+      <p>
+        Every successful token exchange increments the client&apos;s{" "}
+        <code>use_count</code>, updates <code>last_used_at</code>, and writes a{" "}
+        <code>token_issued</code> audit row. The authenticated owner can read aggregate
+        stats directly from the data plane:
+      </p>
+      <CodeBlock
+        title="Token stats"
+        language="bash"
+        code={`curl "https://<project-ref>.supabase.co/rest/v1/rpc/patiom_token_stats" \
+  -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+  -H "Authorization: Bearer $SUPABASE_USER_JWT" \
+  -H "content-type: application/json" \
+  -d '{"p_days":30}'`}
+      />
+      <p>
+        The response includes total tokens, active clients, the last issuance, daily
+        counts, and the top clients for the period. The dashboard uses the same function.
+      </p>
+
       <DocNote title="No long-lived tokens" variant="success">
         A 15-minute TTL bounds the damage from a leaked token. Supabase caches JWKS and
         has no per-token denylist, so revocation is enforced at the next token exchange.

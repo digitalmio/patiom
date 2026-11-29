@@ -118,7 +118,9 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
   -f packages/schema/sql/0002_owner_ids.sql
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
-  -f packages/schema/sql/0004_drop_zelko_aliases.sql`}
+  -f packages/schema/sql/0004_drop_zelko_aliases.sql
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
+  -f packages/schema/sql/0005_client_usage.sql`}
       />
       <p>Then add the issuer in Supabase:</p>
       <blockquote>
