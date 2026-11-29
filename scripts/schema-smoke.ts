@@ -9,8 +9,8 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const TEST_USER = "11111111-1111-4111-8111-111111111111";
-const OTHER_USER = "22222222-2222-4222-8222-222222222222";
+const TEST_USER = crypto.randomUUID();
+const OTHER_USER = crypto.randomUUID();
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(`Assertion failed: ${message}`);
@@ -59,9 +59,9 @@ try {
     `insert into auth.users
       (instance_id, id, aud, role, email, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
      values
-      (null, $1, 'authenticated', 'authenticated', 'test@patiom.local', now(), now(), now(),
+      (null, $1, 'authenticated', 'authenticated', $2, now(), now(), now(),
        '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb)`,
-    [TEST_USER],
+    [TEST_USER, `smoke+${TEST_USER}@patiom.local`],
   );
 
   const created = await asUser(TEST_USER, async () => {
