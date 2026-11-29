@@ -268,5 +268,79 @@ $$;
 revoke all on function zelko.verify_client(text, text) from public;
 grant execute on function zelko.verify_client(text, text) to anon, authenticated;
 
+-- PostgREST only exposes the public schema by default, so provide thin
+-- public wrappers with a `zelko_` prefix. The implementation stays in the
+-- zelko schema; these are the RPC names the API calls.
+
+drop function if exists public.zelko_create_client(text, text[]);
+create function public.zelko_create_client(p_name text, p_scopes text[] default '{}')
+returns table(client_id text, client_secret text)
+language sql
+security definer
+set search_path = zelko, public, auth
+as $$
+  select * from zelko.create_client(p_name, p_scopes)
+$$;
+revoke all on function public.zelko_create_client(text, text[]) from public;
+grant execute on function public.zelko_create_client(text, text[]) to authenticated;
+
+drop function if exists public.zelko_list_clients();
+create function public.zelko_list_clients()
+returns table(
+  id text,
+  name text,
+  scopes text[],
+  created_at timestamptz,
+  last_used_at timestamptz,
+  revoked_at timestamptz
+)
+language sql
+security definer
+set search_path = zelko, public, auth
+as $$
+  select * from zelko.list_clients()
+$$;
+revoke all on function public.zelko_list_clients() from public;
+grant execute on function public.zelko_list_clients() to authenticated;
+
+drop function if exists public.zelko_revoke_client(text);
+create function public.zelko_revoke_client(p_id text)
+returns boolean
+language sql
+security definer
+set search_path = zelko, public, auth
+as $$
+  select zelko.revoke_client(p_id)
+$$;
+revoke all on function public.zelko_revoke_client(text) from public;
+grant execute on function public.zelko_revoke_client(text) to authenticated;
+
+drop function if exists public.zelko_rotate_client(text);
+create function public.zelko_rotate_client(p_id text)
+returns table(client_id text, client_secret text)
+language sql
+security definer
+set search_path = zelko, public, auth
+as $$
+  select * from zelko.rotate_client(p_id)
+$$;
+revoke all on function public.zelko_rotate_client(text) from public;
+grant execute on function public.zelko_rotate_client(text) to authenticated;
+
+drop function if exists public.zelko_verify_client(text, text);
+create function public.zelko_verify_client(p_client_id text, p_client_secret text)
+returns jsonb
+language sql
+security definer
+set search_path = zelko, public, auth
+as $$
+  select zelko.verify_client(p_client_id, p_client_secret)
+$$;
+revoke all on function public.zelko_verify_client(text, text) from public;
+grant execute on function public.zelko_verify_client(text, text) to anon, authenticated;
+
+-- Make PostgREST pick up the new functions immediately.
+notify pgrst, 'reload schema';
+
 comment on schema zelko is 'Patiom M2M client credentials data plane';
 comment on function zelko.verify_client(text, text) is 'Verifies a client secret for the Patiom issuer; returns null on failure';

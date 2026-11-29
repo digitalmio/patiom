@@ -76,7 +76,7 @@ export async function verifyClient(
   clientId: string,
   clientSecret: string,
 ): Promise<VerifiedClient | null> {
-  const result = await rpc<VerifiedClient | null>(deps, project, "verify_client", {
+  const result = await rpc<VerifiedClient | null>(deps, project, "zelko_verify_client", {
     p_client_id: clientId,
     p_client_secret: clientSecret,
   });
@@ -90,12 +90,12 @@ export async function createClient(
   name: string,
   scopes: string[],
 ): Promise<CreatedClient> {
-  const rows = await rpc<CreatedClient[]>(deps, project, "create_client", {
+  const rows = await rpc<CreatedClient[]>(deps, project, "zelko_create_client", {
     p_name: name,
     p_scopes: scopes,
   }, jwt);
   const row = rows[0];
-  if (!row) throw new SupabaseRpcError(500, "create_client", "empty result");
+  if (!row) throw new SupabaseRpcError(500, "zelko_create_client", "empty result");
   return row;
 }
 
@@ -104,7 +104,7 @@ export async function listClients(
   project: ProjectRecord,
   jwt: string,
 ): Promise<ClientSummary[]> {
-  return rpc<ClientSummary[]>(deps, project, "list_clients", {}, jwt);
+  return rpc<ClientSummary[]>(deps, project, "zelko_list_clients", {}, jwt);
 }
 
 export async function revokeClient(
@@ -113,7 +113,7 @@ export async function revokeClient(
   jwt: string,
   clientId: string,
 ): Promise<boolean> {
-  return rpc<boolean>(deps, project, "revoke_client", { p_id: clientId }, jwt);
+  return rpc<boolean>(deps, project, "zelko_revoke_client", { p_id: clientId }, jwt);
 }
 
 export async function rotateClient(
@@ -122,7 +122,7 @@ export async function rotateClient(
   jwt: string,
   clientId: string,
 ): Promise<CreatedClient | null> {
-  const rows = await rpc<CreatedClient[]>(deps, project, "rotate_client", {
+  const rows = await rpc<CreatedClient[]>(deps, project, "zelko_rotate_client", {
     p_id: clientId,
   }, jwt);
   return rows[0] ?? null;

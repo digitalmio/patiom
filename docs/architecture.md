@@ -18,11 +18,11 @@
 
 - `zelko` schema: clients, settings, audit, schema version.
 - Security-definer RPCs:
-  - `create_client(name, scopes)` — `auth.uid()`
-  - `list_clients()`
-  - `revoke_client(id)`
-  - `rotate_client(id)`
-  - `verify_client(id, secret)` — `anon`-callable
+  - `public.zelko_create_client(name, scopes)` — `auth.uid()`
+  - `public.zelko_list_clients()`
+  - `public.zelko_revoke_client(id)`
+  - `public.zelko_rotate_client(id)`
+  - `public.zelko_verify_client(id, secret)` — `anon`-callable
 - All API operations go through PostgREST over HTTPS with either the user's
   Supabase JWT (admin operations) or the project's publishable key (token
   verification).
@@ -48,7 +48,7 @@ uses the same Management API calls.
    Supabase access token.
 2. Patiom decodes `iss`, resolves `<ref>`, checks the project is `ready`.
 3. Patiom verifies the JWT against the project JWKS.
-4. Patiom calls Supabase `RPC zelko.create_client` with the same user JWT and
+4. Patiom calls Supabase `RPC public.zelko_create_client` with the same user JWT and
    the project's publishable key.
 5. Supabase RLS/`auth.uid()` binds the client to that user.
 6. Patiom returns the client secret once.
@@ -57,7 +57,7 @@ uses the same Management API calls.
 
 1. Client calls `POST https://<ref>.patiom.dev/oauth/token` with client
    credentials.
-2. Patiom calls Supabase `RPC zelko.verify_client` with the publishable key.
+2. Patiom calls Supabase `RPC public.zelko_verify_client` with the publishable key.
 3. The RPC returns `{ user_id, email, scopes }` or null.
 4. Patiom mints a 15-minute ES256 JWT:
    - `iss` = issuer host

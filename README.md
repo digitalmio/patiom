@@ -38,14 +38,18 @@ Implemented and locally verified:
   Supabase user JWT
 - `zelko` schema + security-definer RPCs in the customer's Supabase project
 - Schema smoke test against the real Supabase project (pooler)
+- **Real Supabase PostgREST `verify_client`** with the project publishable key
+- **Real Supabase user JWT → admin API** (JWKS verification + `create_client`)
 - Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config
 - TypeScript SDK
 - 17 unit tests, schema smoke test
 
 Pending:
 
-- Real Supabase publishable key + Custom OIDC provider (needs a public HTTPS
-  issuer, so deploy first or use a tunnel)
+- **Custom OIDC provider**: the real project has the schema and publishable key,
+  but the issuer is still local HTTP. The same M2M JWT currently gets
+  `PGRST301` from Supabase until the issuer is deployed on HTTPS and added under
+  Third-Party Auth.
 - Owner dashboard and Management API OAuth onboarding
 - Stripe billing
 - Custom scopes and MCP tool policies

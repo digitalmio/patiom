@@ -34,13 +34,19 @@ No table grants for `anon`/`authenticated`. All access is through RPCs.
 
 ## RPCs
 
-| Function | Caller | Purpose |
+PostgREST only exposes the `public` schema by default, so the API calls thin
+`public.zelko_*` wrappers. The implementation lives in `zelko.*`.
+
+| Public RPC | Caller | Purpose |
 |---|---|---|
-| `zelko.create_client(p_name, p_scopes)` | authenticated | Creates a client owned by `auth.uid()`; returns the secret once |
-| `zelko.list_clients()` | authenticated | Metadata for the caller's clients |
-| `zelko.revoke_client(p_id)` | authenticated | Revokes one of the caller's clients |
-| `zelko.rotate_client(p_id)` | authenticated | Replaces the secret; returns it once |
-| `zelko.verify_client(p_client_id, p_client_secret)` | anon/authenticated | Verifies a client secret for the issuer; returns `{user_id,email,scopes}` or null |
+| `public.zelko_create_client(p_name, p_scopes)` | authenticated | Creates a client owned by `auth.uid()`; returns the secret once |
+| `public.zelko_list_clients()` | authenticated | Metadata for the caller's clients |
+| `public.zelko_revoke_client(p_id)` | authenticated | Revokes one of the caller's clients |
+| `public.zelko_rotate_client(p_id)` | authenticated | Replaces the secret; returns it once |
+| `public.zelko_verify_client(p_client_id, p_client_secret)` | anon/authenticated | Verifies a client secret for the issuer; returns `{user_id,email,scopes}` or null |
+
+The `zelko.*` functions are the internal implementation and are not exposed
+directly.
 
 `verify_client` is intentionally callable without a user JWT: the machine client
 only has its client credentials. The secret is 256 bits of entropy and hashed
