@@ -66,7 +66,7 @@ export function createApp(deps: AppDeps) {
   app.use("/.well-known/*", tenantMiddleware);
   app.use("/oauth/token", tenantMiddleware);
 
-  app.get("/.well-known/openid-configuration", (c) => {
+  const metadata = (c: AppContext) => {
     const issuer = issuerFromUrl(c.req.url);
     return c.json(
       {
@@ -101,13 +101,20 @@ export function createApp(deps: AppDeps) {
       200,
       { "cache-control": "public, max-age=300" },
     );
-  });
+  };
 
-  app.get("/.well-known/jwks.json", (c) => {
-    return c.json({ keys: deps.publicJwks }, 200, {
+  app.get("/.well-known/openid-configuration", metadata);
+  // Some OIDC clients look for the OAuth alias; keep it identical.
+  app.get("/.well-known/oauth-authorization-server", metadata);
+
+  const jwks = (c: AppContext) =>
+    c.json({ keys: deps.publicJwks }, 200, {
       "cache-control": "public, max-age=300",
     });
-  });
+
+  app.get("/.well-known/jwks.json", jwks);
+  // Compatibility with clients that ignore jwks_uri and try the standard path.
+  app.get("/.well-known/jwks", jwks);
 
   app.post("/oauth/token", async (c) => {
     const project = c.get("project");
