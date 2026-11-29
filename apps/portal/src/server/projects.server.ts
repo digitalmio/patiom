@@ -207,7 +207,7 @@ export async function checkIssuerImpl(ref: string): Promise<{
 
 export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
   const session = await requireSession();
-  const managed = await listManagedProjects(session.accessToken).catch(() => []);
+  const managed = await listManagedProjects(session.accessToken);
   const project = await requireOwnedProject(
     ref,
     session.user,
