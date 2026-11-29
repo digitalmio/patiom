@@ -51,6 +51,17 @@ async function asAnon<T>(fn: () => Promise<T>): Promise<T> {
 
 try {
   // Clean any prior test data.
+  const legacySchema = await client.query(
+    "select 1 from pg_namespace where nspname = 'zelko'",
+  );
+  assert(legacySchema.rowCount === 0, "legacy zelko schema is gone");
+
+  const legacyRpcs = await client.query(
+    "select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'zelko_%'",
+  );
+  assert(legacyRpcs.rows.length === 0, "legacy zelko RPC aliases are gone");
+  console.log("✓ patiom schema only");
+
   await client.query("delete from patiom.clients where user_id = $1", [TEST_USER]);
   await client.query("delete from patiom.clients where user_id = $1", [OTHER_USER]);
   await client.query("delete from auth.users where id = $1", [TEST_USER]);

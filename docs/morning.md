@@ -17,7 +17,7 @@
   revoke → cleanup).
 - Verified the full token endpoint locally against a mock Supabase RPC.
 - Added SDK, README, Supabase setup docs, architecture docs, CI.
-- 17 tests pass; `pnpm check` passes.
+- 28 tests pass; `pnpm check` passes.
 - **Publishable key is set.** Real Supabase PostgREST `verify_client` works; a
   real Supabase user JWT passed admin auth and created a client; a real RLS test
   table exists.

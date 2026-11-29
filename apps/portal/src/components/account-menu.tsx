@@ -60,20 +60,20 @@ export function AccountMenu({
             <span className="block truncate text-xs font-medium leading-tight">
               {session.username || session.email || "Supabase account"}
             </span>
-            {session.username && session.email ? (
-              <span className="block truncate font-mono text-[10px] text-muted-foreground">
-                {session.email}
-              </span>
-            ) : null}
+            <span className="block truncate text-[10px] text-muted-foreground">
+              {session.email ?? (session.username ? "Organization" : "Supabase OAuth")}
+            </span>
           </span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side={side} className="w-64">
         <DropdownMenuLabel className="font-normal">
-          <p className="text-sm font-medium">{session.username || "Supabase account"}</p>
-          <p className="truncate font-mono text-[11px] text-muted-foreground">
-            {session.email ?? session.id}
+          <p className="text-sm font-medium">
+            {session.username || session.email || "Supabase account"}
+          </p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            {session.email ?? "Supabase organization"}
           </p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

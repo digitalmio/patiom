@@ -70,9 +70,10 @@ Implemented and locally verified:
   endpoint, RLS, API reference, security, self-hosting, troubleshooting
 - **Zero-touch `.run` onboarding**: wildcard DNS + route, no per-project custom
   domains
+- **In-place `zelko` → `patiom` migration**, preserving client rows and secrets
 - Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config
 - TypeScript SDK
-- 17 unit tests, schema smoke test
+- 28 unit tests, schema smoke test
 
 Pending:
 

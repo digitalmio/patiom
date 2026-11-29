@@ -99,7 +99,7 @@ curl https://<project-ref>.patiom.run/.well-known/jwks.json`}
         overview page has a <strong>Run check</strong> button that checks both.
       </p>
 
-      <h2>Manual setup</h2>
+      <h2 id="manual-setup">Manual setup</h2>
       <p>
         The dashboard is the easiest path, but the same steps can be done by hand or from
         CI. You need a direct Postgres connection (Supabase pooler) or the SQL editor.

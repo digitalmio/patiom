@@ -333,6 +333,17 @@ function OnboardingPage() {
           it, you&apos;ll paste the publishable key. You can revoke access from your
           Supabase organization at any time.
         </p>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          Prefer to run the SQL yourself?{" "}
+          <Link
+            to="/docs/connect"
+            hash="manual-setup"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Read the manual setup guide
+          </Link>
+          .
+        </p>
       </div>
     </AppShell>
   );
