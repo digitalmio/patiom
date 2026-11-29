@@ -1,12 +1,14 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowRight, Check, Database, Loader2, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, Check, Database, ExternalLink, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { getProjects, onboardProject } from "@/server/projects";
+import { completeOnboarding, getProjects, onboardProject } from "@/server/projects";
 
 export const Route = createFileRoute("/onboarding")({
   loader: async () => {
@@ -22,6 +24,10 @@ function OnboardingPage() {
   const router = useRouter();
   const [pendingRef, setPendingRef] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [keyRequest, setKeyRequest] = useState<{ ref: string; issuer: string } | null>(null);
+  const [keyValue, setKeyValue] = useState("");
+  const [keyPending, setKeyPending] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
 
   if (!session) return null;
 
@@ -32,13 +38,39 @@ function OnboardingPage() {
     setPendingRef(ref);
     setError(null);
     try {
-      await onboardProject({ data: { ref } });
+      const result = await onboardProject({ data: { ref } });
+      if (result.needsPublishableKey) {
+        setKeyRequest({ ref, issuer: result.issuer });
+        setKeyValue("");
+        setKeyError(null);
+        return;
+      }
       await router.invalidate();
       await router.navigate({ to: "/projects/$ref", params: { ref } });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not connect that project.");
     } finally {
       setPendingRef(null);
+    }
+  }
+
+  async function finish(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!keyRequest) return;
+    setKeyPending(true);
+    setKeyError(null);
+    try {
+      await completeOnboarding({
+        data: { ref: keyRequest.ref, publishableKey: keyValue },
+      });
+      const ref = keyRequest.ref;
+      setKeyRequest(null);
+      await router.invalidate();
+      await router.navigate({ to: "/projects/$ref", params: { ref } });
+    } catch (cause) {
+      setKeyError(cause instanceof Error ? cause.message : "Could not validate that key.");
+    } finally {
+      setKeyPending(false);
     }
   }
 
@@ -51,7 +83,7 @@ function OnboardingPage() {
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Patiom installs one schema into your project, registers a custom OIDC issuer,
-          and reads the publishable key. Clients and secrets stay in your Supabase
+          and connects the publishable key. Clients and secrets stay in your Supabase
           database.
         </p>
 
@@ -85,11 +117,75 @@ function OnboardingPage() {
                 Setting up {pendingRef}
               </p>
               <p className="mt-0.5 text-xs text-success-foreground/80">
-                Installing schema, adding the OIDC provider, and reading the publishable
-                key. This usually takes a few seconds.
+                Installing schema and adding the OIDC provider. This usually takes a few
+                seconds.
               </p>
             </div>
           </div>
+        ) : null}
+
+        {keyRequest ? (
+          <Card className="mt-6 border-signal-ring bg-surface">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="size-4 text-signal" />
+                One last step: the publishable key
+              </CardTitle>
+              <CardDescription>
+                The schema and OIDC provider are installed for{" "}
+                <span className="font-mono text-[11px]">{keyRequest.ref}</span>. Paste the
+                project&apos;s publishable key so the token endpoint can call Supabase.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form className="space-y-3" onSubmit={finish}>
+                <div className="space-y-2">
+                  <Label htmlFor="publishable-key">Publishable key</Label>
+                  <Input
+                    id="publishable-key"
+                    value={keyValue}
+                    onChange={(event) => setKeyValue(event.target.value)}
+                    placeholder="sb_publishable_..."
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="font-mono text-xs"
+                    required
+                  />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Supabase Dashboard → Project Settings → API Keys → Publishable key.
+                    Never paste the secret or service-role key.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="submit" disabled={keyPending}>
+                    {keyPending ? "Validating…" : "Finish setup"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setKeyRequest(null);
+                      setKeyError(null);
+                    }}
+                    disabled={keyPending}
+                  >
+                    Cancel
+                  </Button>
+                  <Button variant="ghost" asChild>
+                    <a
+                      href={`https://supabase.com/dashboard/project/${keyRequest.ref}/settings/api-keys`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open API settings
+                      <ExternalLink />
+                    </a>
+                  </Button>
+                </div>
+                {keyError ? <p className="text-sm text-destructive">{keyError}</p> : null}
+              </form>
+            </CardContent>
+          </Card>
         ) : null}
 
         <div className="mt-8 flex items-center justify-between">

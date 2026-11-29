@@ -99,11 +99,11 @@ http://localhost:8788/auth/callback
 
 Scopes used by the dashboard:
 
-- projects:read
+- projects:read (do **not** grant projects:write)
 - database:write
 - auth:write
 - auth:read (optional)
-- secrets:read
+- secrets:read (optional; otherwise paste the publishable key)
 
 The owner signs in with Supabase, picks a project, and Patiom installs the
 schema, adds the Custom OIDC provider, reads the publishable key, and shows the

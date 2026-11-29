@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSession } from "../server/auth";
 import appCss from "../styles.css?url";
 
-const PUBLIC_PATHS = new Set(["/login", "/auth/callback"]);
+const PUBLIC_PATHS = new Set(["/login", "/permissions", "/auth/callback"]);
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/");
@@ -71,7 +71,7 @@ function RootError({ error, reset }: { error: unknown; reset: () => void }) {
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {message ||
-            "Check that the Supabase OAuth app has projects:read, database:write, auth:write, and secrets:read."}
+            "Check that the Supabase OAuth app has projects:read, database:write, and auth:write."}
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <button

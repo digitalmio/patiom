@@ -134,17 +134,81 @@ interface ProfileResponse {
   username?: string;
 }
 
+export function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = parts[1] ?? "";
+    const padded = payload.replace(/-/g, "+").replace(/_/g, "/").padEnd(
+      payload.length + ((4 - (payload.length % 4)) % 4),
+      "=",
+    );
+    return JSON.parse(atob(padded)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Supabase's /v1/profile endpoint rejects OAuth access tokens (it only accepts
+ * personal access tokens). Every Management API response includes an
+ * `X-Gotrue-Id` header, so use that as the stable platform account id.
+ */
 export async function fetchProfile(accessToken: string): Promise<SessionUser | null> {
-  const response = await fetch(PROFILE_URL, {
-    headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
-  });
-  if (!response.ok) return null;
-  const profile = (await response.json()) as ProfileResponse;
-  if (!profile.gotrue_id) return null;
+  const claims = decodeJwtPayload(accessToken);
+  let id: string | null = null;
+
+  for (const path of ["/v1/projects", "/v1/organizations"]) {
+    try {
+      const response = await fetch(`https://api.supabase.com${path}`, {
+        headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
+      });
+      const headerId = response.headers.get("x-gotrue-id");
+      console.log(
+        JSON.stringify({
+          event: "oauth_identity_probe",
+          path,
+          status: response.status,
+          gotrueId: Boolean(headerId),
+        }),
+      );
+      if (headerId) {
+        id = headerId;
+        break;
+      }
+    } catch {
+      // Try the next endpoint.
+    }
+  }
+
+  if (!id && typeof claims?.sub === "string") id = claims.sub;
+  if (!id) {
+    // Last resort for personal access tokens (and if Supabase opens /profile
+    // to OAuth tokens later).
+    try {
+      const response = await fetch(PROFILE_URL, {
+        headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
+      });
+      if (response.ok) {
+        const profile = (await response.json()) as ProfileResponse;
+        if (profile.gotrue_id) {
+          return {
+            id: profile.gotrue_id,
+            email: profile.primary_email ?? null,
+            username: profile.username ?? null,
+          };
+        }
+      }
+    } catch {
+      // Fall through to null.
+    }
+    return null;
+  }
+
   return {
-    id: profile.gotrue_id,
-    email: profile.primary_email ?? null,
-    username: profile.username ?? null,
+    id,
+    email: typeof claims?.email === "string" ? claims.email : null,
+    username: typeof claims?.username === "string" ? claims.username : null,
   };
 }
 

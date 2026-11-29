@@ -1,5 +1,6 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 import { DnaPattern } from "@/components/dna-pattern";
 import { Logo } from "@/components/logo";
 import { SupabaseMark } from "@/components/supabase-mark";
@@ -17,6 +18,26 @@ export const Route = createFileRoute("/login")({
   },
   component: LoginPage,
 });
+
+function ScopeRow({
+  scope,
+  access,
+  children,
+}: {
+  scope: string;
+  access: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-foreground/80">{scope}</span>
+        <span className="font-mono text-[9px] uppercase tracking-[0.12em]">{access}</span>
+      </div>
+      <p className="mt-1">{children}</p>
+    </div>
+  );
+}
 
 const points = [
   "Per-customer API keys, no proxy in the request path",
@@ -56,10 +77,50 @@ function LoginPage() {
                 </a>
               </Button>
               <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                Patiom requests only the project, database, auth, and API-key scopes it
-                needs. You can revoke access from your Supabase organization at any
-                time.
+                Patiom asks for the minimum it needs to install the schema, add the
+                issuer, and manage clients.
               </p>
+
+              <details className="group rounded-lg border bg-card/70">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-medium text-foreground/80">
+                  See what access we need and why
+                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+                </summary>
+                <div className="space-y-3 border-t px-3 py-3 text-xs leading-relaxed text-muted-foreground">
+                  <ScopeRow scope="Projects" access="read">
+                    List your Supabase projects so you can pick one. Patiom does not
+                    create, delete, or change projects.
+                  </ScopeRow>
+                  <ScopeRow scope="Database" access="write">
+                    Install the open-source{" "}
+                    <span className="font-mono text-[11px] text-foreground/75">zelko</span>{" "}
+                    schema once and call its functions when you create, rotate, or
+                    revoke a client. Patiom does not copy or read your application
+                    tables.
+                  </ScopeRow>
+                  <ScopeRow scope="Auth" access="write">
+                    Add one Custom OIDC provider so Supabase trusts Patiom&apos;s
+                    short-lived JWTs. Patiom does not read users, passwords, or sessions.
+                  </ScopeRow>
+                  <ScopeRow scope="Secrets" access="optional read">
+                    Read the project&apos;s publishable key. If you don&apos;t grant it,
+                    Patiom asks you to paste the key during setup. It never reads the
+                    service-role key.
+                  </ScopeRow>
+                  <p className="border-t pt-2.5">
+                    We never ask for your database password, service-role key, or user
+                    passwords. Client secrets are generated in your database and never
+                    stored by Patiom.
+                  </p>
+                  <Link
+                    to="/permissions"
+                    className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
+                  >
+                    Full permission notes
+                    <ArrowRight className="size-3" />
+                  </Link>
+                </div>
+              </details>
             </div>
           </div>
 

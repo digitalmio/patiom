@@ -9,7 +9,7 @@ import {
   type ManagedProject,
 } from "./management.server";
 import { portalEnv } from "./runtime.server";
-import { requireSession } from "./session.server";
+import { decodeJwtPayload, requireSession } from "./session.server";
 import type { ProjectDetail, ProjectRecord, ProjectSummary, SessionUser } from "./types";
 
 const PROJECT_PREFIX = "project:";
@@ -124,10 +124,53 @@ export async function getProjectsImpl(): Promise<ProjectSummary[]> {
   });
 }
 
+async function registerProject(
+  ref: string,
+  publishableKey: string,
+  session: Awaited<ReturnType<typeof requireSession>>,
+  issuer: string,
+): Promise<ProjectRecord> {
+  const existing = await readProject(ref);
+  const project: ProjectRecord = {
+    ref,
+    supabaseUrl: `https://${ref}.supabase.co`,
+    publishableKey,
+    issuerBase: portalEnv().ISSUER_BASE,
+    status: "ready",
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
+    ownerId: existing?.ownerId ?? session.user.id,
+    ownerEmail: existing?.ownerEmail ?? session.user.email ?? undefined,
+    oidcIssuer: issuer,
+    onboardedAt: new Date().toISOString(),
+  };
+  await putProject(project);
+  return project;
+}
+
+function normalizePublishableKey(value: unknown): string {
+  const key = String(value ?? "").trim();
+  if (!key) throw new Error("Paste the publishable key.");
+  if (key.startsWith("sb_secret_")) {
+    throw new Error("That is a secret key. Use the publishable key, never the secret key.");
+  }
+  if (!/^(sb_publishable_|eyJ)/.test(key)) {
+    throw new Error("That does not look like a Supabase publishable key.");
+  }
+  if (key.length > 4096) throw new Error("That key is too long.");
+  if (key.startsWith("eyJ")) {
+    const claims = decodeJwtPayload(key);
+    if (claims?.role === "service_role") {
+      throw new Error("That is a service-role key. Use the publishable key.");
+    }
+  }
+  return key;
+}
+
 export async function onboardProjectImpl(ref: string): Promise<{
   ref: string;
   issuer: string;
-  publishableKey: string;
+  publishableKey: string | null;
+  needsPublishableKey: boolean;
   oidc: "present" | "created";
 }> {
   const session = await requireSession();
@@ -151,26 +194,63 @@ export async function onboardProjectImpl(ref: string): Promise<{
   const oidc = await ensureOidcProvider(session.accessToken, ref, issuer);
   const publishableKey = await getPublishableKey(session.accessToken, ref);
   if (!publishableKey) {
-    throw new Error(
-      "Schema and OIDC are installed, but Patiom could not read a publishable key. Check the app's Secrets read permission.",
-    );
+    // The OAuth app may not have secrets:read. Schema and OIDC are installed;
+    // ask the owner to paste the publishable key instead of blocking setup.
+    return {
+      ref,
+      issuer,
+      publishableKey: null,
+      needsPublishableKey: true,
+      oidc,
+    };
   }
 
-  const existing = await readProject(ref);
-  await putProject({
+  await registerProject(ref, publishableKey, session, issuer);
+  return {
     ref,
-    supabaseUrl: `https://${ref}.supabase.co`,
+    issuer,
     publishableKey,
-    issuerBase: portalEnv().ISSUER_BASE,
-    status: "ready",
-    createdAt: existing?.createdAt ?? new Date().toISOString(),
-    ownerId: existing?.ownerId ?? session.user.id,
-    ownerEmail: existing?.ownerEmail ?? session.user.email ?? undefined,
-    oidcIssuer: issuer,
-    onboardedAt: new Date().toISOString(),
-  });
+    needsPublishableKey: false,
+    oidc,
+  };
+}
 
-  return { ref, issuer, publishableKey, oidc };
+export async function completeOnboardingImpl(data: {
+  ref: string;
+  publishableKey: string;
+}): Promise<{ ref: string; issuer: string; publishableKey: string }> {
+  const session = await requireSession();
+  assertRef(data.ref);
+
+  const managed = await listManagedProjects(session.accessToken);
+  if (!managed.some((row) => row.ref === data.ref)) {
+    throw new Error("That project is not available to this Supabase account.");
+  }
+
+  const publishableKey = normalizePublishableKey(data.publishableKey);
+  const supabaseUrl = `https://${data.ref}.supabase.co`;
+  const check = await fetch(`${supabaseUrl}/rest/v1/rpc/zelko_verify_client`, {
+    method: "POST",
+    headers: {
+      apikey: publishableKey,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      p_client_id: "patiom-key-check",
+      p_client_secret: "patiom-key-check",
+    }),
+  });
+  if (check.status === 401 || check.status === 403) {
+    throw new Error("Supabase rejected that key. Use the publishable key, not the secret key.");
+  }
+  if (!check.ok) {
+    throw new Error(`Supabase returned ${check.status} while validating the key.`);
+  }
+
+  const issuer = issuerFor(data.ref);
+  await registerProject(data.ref, publishableKey, session, issuer);
+  return { ref: data.ref, issuer, publishableKey };
 }
 
 export async function checkIssuerImpl(ref: string): Promise<{

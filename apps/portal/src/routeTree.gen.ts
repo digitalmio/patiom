@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PermissionsRouteImport } from './routes/permissions'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as ProjectsRefRouteImport } from './routes/projects/$ref'
 import { Route as ApiAuthSignoutRouteImport } from './routes/api/auth/signout'
@@ -34,6 +35,11 @@ const LoginRoute = LoginRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PermissionsRoute = PermissionsRouteImport.update({
+  id: '/permissions',
+  path: '/permissions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/permissions': typeof PermissionsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/projects/$ref': typeof ProjectsRefRouteWithChildren
   '/api/auth/signout': typeof ApiAuthSignoutRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/permissions': typeof PermissionsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/api/auth/signout': typeof ApiAuthSignoutRoute
   '/api/auth/start': typeof ApiAuthStartRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/permissions': typeof PermissionsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/projects/$ref': typeof ProjectsRefRouteWithChildren
   '/api/auth/signout': typeof ApiAuthSignoutRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/onboarding'
+    | '/permissions'
     | '/auth/callback'
     | '/projects/$ref'
     | '/api/auth/signout'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/onboarding'
+    | '/permissions'
     | '/auth/callback'
     | '/api/auth/signout'
     | '/api/auth/start'
@@ -147,6 +158,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/onboarding'
+    | '/permissions'
     | '/auth/callback'
     | '/projects/$ref'
     | '/api/auth/signout'
@@ -161,6 +173,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
+  PermissionsRoute: typeof PermissionsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   ProjectsRefRoute: typeof ProjectsRefRouteWithChildren
   ApiAuthSignoutRoute: typeof ApiAuthSignoutRoute
@@ -188,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/permissions': {
+      id: '/permissions'
+      path: '/permissions'
+      fullPath: '/permissions'
+      preLoaderRoute: typeof PermissionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/callback': {
@@ -271,6 +291,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
+  PermissionsRoute: PermissionsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   ProjectsRefRoute: ProjectsRefRouteWithChildren,
   ApiAuthSignoutRoute: ApiAuthSignoutRoute,

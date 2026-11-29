@@ -165,8 +165,8 @@ ISSUER_URL=https://your-project-ref.patiom.run
 pnpm onboard
 ```
 
-The token needs `database:write`, `auth:write`, and `secrets:read`. If your
-OAuth app can do these, the same calls become the dashboard flow.
+The token needs `database:write` and `auth:write`. `secrets:read` is optional:
+without it, the dashboard asks you to paste the publishable key.
 
 ## Deploy to Cloudflare Workers
 

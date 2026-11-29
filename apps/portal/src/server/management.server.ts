@@ -12,7 +12,7 @@ export class ManagementError extends Error {
       status === 401
         ? "Your Supabase session expired. Sign in again."
         : status === 403
-          ? "Supabase denied that action. Sign out, re-authorize Patiom, and confirm the OAuth app has projects:read, database:write, auth:write, and secrets:read."
+          ? "Supabase denied that action. Sign out, re-authorize Patiom, and confirm the OAuth app has projects:read, database:write, and auth:write."
           : `Supabase Management API ${path} failed with ${status}`,
     );
     this.name = "ManagementError";

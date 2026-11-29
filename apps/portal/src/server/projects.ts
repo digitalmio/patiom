@@ -15,6 +15,16 @@ export const onboardProject = createServerFn({ method: "POST" })
     return onboardProjectImpl(data.ref);
   });
 
+export const completeOnboarding = createServerFn({ method: "POST" })
+  .validator((data: { ref?: string; publishableKey?: string }) => ({
+    ref: String(data?.ref ?? ""),
+    publishableKey: String(data?.publishableKey ?? ""),
+  }))
+  .handler(async ({ data }) => {
+    const { completeOnboardingImpl } = await import("./projects.server");
+    return completeOnboardingImpl(data);
+  });
+
 export const checkIssuer = createServerFn({ method: "GET" })
   .validator((data: { ref?: string }) => ({ ref: String(data?.ref ?? "") }))
   .handler(async ({ data }) => {

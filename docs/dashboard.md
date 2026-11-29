@@ -38,7 +38,7 @@ Scopes:        projects:read
                database:write
                auth:write
                auth:read (optional; lets the dashboard skip a duplicate-provider POST)
-               secrets:read (read the publishable key)
+               secrets:read (optional; reads the publishable key automatically)
 ```
 
 The client id and secret are Worker secrets:
@@ -169,8 +169,9 @@ deploy command.
 
 ## Known limits
 
-- The OAuth grant must include `database:write` (schema), `auth:write` (OIDC
-  provider), and `secrets:read` (publishable key).
+- The OAuth grant must include `database:write` (schema) and `auth:write` (OIDC
+  provider). `secrets:read` is optional; without it, onboarding pauses and asks
+  you to paste the publishable key.
 - No service-role key is requested or stored.
 - The Management API SQL endpoint is marked beta by Supabase. Re-run onboarding
   if its response shape changes.
