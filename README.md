@@ -40,7 +40,7 @@ Implemented and locally verified:
 - Schema smoke test against the real Supabase project (pooler)
 - Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config
 - TypeScript SDK
-- 16 unit tests, schema smoke test
+- 17 unit tests, schema smoke test
 
 Pending:
 

@@ -57,6 +57,12 @@ pnpm exec wrangler secret put SIGNING_KEY_JWK
 pnpm exec wrangler deploy
 ```
 
+Check the issuer after deploy:
+
+```sh
+pnpm issuer:check https://rtmsptglfwpozzozqthg.patiom.dev
+```
+
 Seed the KV project entry (or wait for the dashboard):
 
 ```sh

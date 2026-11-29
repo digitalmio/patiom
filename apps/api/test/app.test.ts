@@ -193,6 +193,21 @@ describe("api", () => {
     expect(captured[0]?.headers.get("apikey")).toBe("pk_test");
   });
 
+  it("returns the project and issuer for the owner", async () => {
+    const response = await app.request("http://api.localhost/v1/project", {
+      headers: { authorization: `Bearer ${userToken}` },
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      project: { ref: string };
+      issuer: string;
+      user: { sub: string };
+    };
+    expect(body.project.ref).toBe(REF);
+    expect(body.issuer).toBe("http://demo.localhost");
+    expect(body.user.sub).toBe(USER_ID);
+  });
+
   it("lists, revokes and rotates clients", async () => {
     const list = await app.request("http://api.localhost/v1/clients", {
       headers: { authorization: `Bearer ${userToken}` },
