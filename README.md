@@ -176,12 +176,18 @@ pnpm exec wrangler secret put SIGNING_KEY_JWK
 pnpm exec wrangler deploy
 ```
 
-DNS: the production Worker currently uses explicit custom domains
-(`api.patiom.dev` and the project issuer). The `*.patiom.dev/*` route is ready
-for future tenants; add a proxied wildcard DNS record (or more custom domains)
-when you add them. Cloudflare Universal SSL covers `<ref>.patiom.dev` (one
-level). If you want `<ref>.auth.patiom.dev`, you need a certificate for that
-second-level wildcard.
+DNS: the production Worker uses explicit custom domains for the POC
+(`api.patiom.dev`, the project issuer, and the same on `patiom.run`). Routes for
+`*.patiom.dev/*` and `*.patiom.run/*` are ready for future tenants.
+
+For zero-touch future tenants, add one proxied wildcard A record (`*` →
+`192.0.2.1`) in the `patiom.run` zone; the route then covers every
+`<ref>.patiom.run` without per-project custom domains. `patiom.run` still needs
+its edge certificate to finish provisioning before HTTPS works; `patiom.dev`
+remains the verified canonical issuer until then.
+
+Cloudflare Universal SSL covers one-level wildcards. If you want
+`<ref>.auth.<domain>`, you need a certificate for that second-level wildcard.
 
 Seed the KV project entry:
 

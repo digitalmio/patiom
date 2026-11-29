@@ -58,8 +58,12 @@ api.patiom.dev
 rtmsptglfwpozzozqthg.patiom.dev
 ```
 
-The generic `*.patiom.dev/*` route remains for future tenants; a wildcard DNS
-record is only needed once you add more issuer subdomains.
+The Worker now also has `*.patiom.run/*` and explicit `.run` custom domains.
+`patiom.run` DNS is active but its Cloudflare edge certificate is still
+provisioning, so HTTPS currently fails. Once it works, add a wildcard A record
+(`*` → `192.0.2.1`, proxied) in `patiom.run` and every future tenant works
+without per-project custom domains. `patiom.dev` remains canonical and verified
+until then.
 
 Local DNS may still return `NXDOMAIN` because of ISP negative caching. Public
 resolvers already see it:

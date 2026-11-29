@@ -13,7 +13,10 @@ config({
 });
 
 const port = Number(process.env.PORT ?? "8787");
-const baseDomain = process.env.BASE_DOMAIN ?? "patiom.dev";
+const baseDomains = (process.env.BASE_DOMAINS ?? process.env.BASE_DOMAIN ?? "patiom.dev")
+  .split(",")
+  .map((domain) => domain.trim())
+  .filter(Boolean);
 const privateJwk = process.env.SIGNING_KEY_JWK;
 if (!privateJwk) {
   console.error(
@@ -31,7 +34,7 @@ const deps: AppDeps = {
   store: new JsonStore(projectFile),
   keys,
   publicJwks: publicJwks([keys], parseRetiringJwks(process.env.SIGNING_RETIRING_JWKS)),
-  baseDomain,
+  baseDomains,
   fetcher: (input, init) => fetch(input, init),
   now: () => Date.now(),
   log: (event) => console.log(JSON.stringify(event)),

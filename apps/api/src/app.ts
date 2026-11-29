@@ -53,7 +53,7 @@ export function createApp(deps: AppDeps) {
   app.get("/healthz", (c) => c.json({ ok: true }));
 
   const tenantMiddleware: MiddlewareHandler<{ Variables: Variables }> = async (c, next) => {
-    const ref = tenantRefFromHost(new URL(c.req.url).host, deps.baseDomain);
+    const ref = tenantRefFromHost(new URL(c.req.url).host, deps.baseDomains);
     if (!ref) return c.json({ error: "unknown_issuer" }, 404);
     const project = await deps.store.getProject(ref);
     if (!project) return c.json({ error: "project_not_onboarded" }, 404);
@@ -225,7 +225,7 @@ export function createApp(deps: AppDeps) {
   // Admin API ----------------------------------------------------------------
 
   app.use("/v1/*", async (c, next) => {
-    if (!isAdminHost(new URL(c.req.url).host, deps.baseDomain)) {
+    if (!isAdminHost(new URL(c.req.url).host, deps.baseDomains)) {
       return c.json({ error: "not_found" }, 404);
     }
     await next();

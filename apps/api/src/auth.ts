@@ -100,19 +100,27 @@ export function refFromIssuer(issuer: unknown): string | null {
 
 const RESERVED_LABELS = new Set(["api", "app", "www", "auth", "admin", "status", "docs"]);
 
-export function tenantRefFromHost(host: string, baseDomain: string): string | null {
+export function tenantRefFromHost(
+  host: string,
+  baseDomains: string | string[],
+): string | null {
   const clean = host.toLowerCase().replace(/:\d+$/, "");
-  if (clean === baseDomain) return null;
-  const suffix = `.${baseDomain}`;
-  if (!clean.endsWith(suffix)) return null;
-  const label = clean.slice(0, -suffix.length);
-  if (!label || label.includes(".") || RESERVED_LABELS.has(label)) return null;
-  return label;
+  const domains = Array.isArray(baseDomains) ? baseDomains : [baseDomains];
+  for (const baseDomain of domains) {
+    if (clean === baseDomain) continue;
+    const suffix = `.${baseDomain}`;
+    if (!clean.endsWith(suffix)) continue;
+    const label = clean.slice(0, -suffix.length);
+    if (!label || label.includes(".") || RESERVED_LABELS.has(label)) continue;
+    return label;
+  }
+  return null;
 }
 
-export function isAdminHost(host: string, baseDomain: string): boolean {
+export function isAdminHost(host: string, baseDomains: string | string[]): boolean {
   const clean = host.toLowerCase().replace(/:\d+$/, "");
-  return clean === `api.${baseDomain}`;
+  const domains = Array.isArray(baseDomains) ? baseDomains : [baseDomains];
+  return domains.some((baseDomain) => clean === `api.${baseDomain}`);
 }
 
 export function issuerFromUrl(url: string): string {

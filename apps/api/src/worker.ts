@@ -7,6 +7,7 @@ interface Env {
   SIGNING_KEY_JWK: string;
   SIGNING_RETIRING_JWKS?: string;
   BASE_DOMAIN?: string;
+  BASE_DOMAINS?: string;
   PROJECTS: KvNamespaceLike;
 }
 
@@ -32,7 +33,10 @@ async function getApp(env: Env) {
     store: new KvStore(env.PROJECTS),
     keys,
     publicJwks: publicJwks([keys], parseRetiringJwks(retiring)),
-    baseDomain: env.BASE_DOMAIN ?? "patiom.dev",
+    baseDomains: (env.BASE_DOMAINS ?? env.BASE_DOMAIN ?? "patiom.dev")
+      .split(",")
+      .map((domain) => domain.trim())
+      .filter(Boolean),
     fetcher: (input, init) => fetch(input, init),
     now: () => Date.now(),
     log: (event) => console.log(JSON.stringify(event)),

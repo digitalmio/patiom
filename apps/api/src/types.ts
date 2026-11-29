@@ -28,7 +28,7 @@ export interface AppDeps {
   store: Store;
   keys: SigningKeys;
   publicJwks: PublicJwk[];
-  baseDomain: string;
+  baseDomains: string[];
   fetcher: typeof fetch;
   now: () => number;
   log: (event: Record<string, unknown>) => void;

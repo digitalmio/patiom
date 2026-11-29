@@ -20,6 +20,10 @@ describe("host routing", () => {
     expect(tenantRefFromHost("a.b.patiom.dev", "patiom.dev")).toBeNull();
     expect(tenantRefFromHost("patiom.dev", "patiom.dev")).toBeNull();
     expect(isAdminHost("api.patiom.dev", "patiom.dev")).toBe(true);
+    expect(
+      tenantRefFromHost("abc.patiom.run", ["patiom.dev", "patiom.run"]),
+    ).toBe("abc");
+    expect(isAdminHost("api.patiom.run", ["patiom.dev", "patiom.run"])).toBe(true);
   });
 
   it("derives refs from Supabase issuers", () => {
@@ -50,7 +54,7 @@ describe("Supabase user verifier", () => {
       store: new MemoryStore([project]),
       keys: patiomKeys,
       publicJwks: publicJwks([patiomKeys]),
-      baseDomain: "patiom.dev",
+      baseDomains: ["patiom.dev"],
       now: () => Date.now(),
       log: () => undefined,
       fetcher: async (input) => {

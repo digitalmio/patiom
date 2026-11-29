@@ -83,7 +83,7 @@ describe("api", () => {
       store,
       keys,
       publicJwks: publicJwks([keys]),
-      baseDomain: "localhost",
+      baseDomains: ["localhost"],
       fetcher,
       now: () => Date.now(),
       log: () => undefined,
