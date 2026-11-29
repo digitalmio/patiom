@@ -88,19 +88,20 @@ interface ApiKey {
 }
 
 export async function getPublishableKey(accessToken: string, ref: string): Promise<string> {
-  async function read(reveal: boolean): Promise<string | null> {
-    const path = `/projects/${encodeURIComponent(ref)}/api-keys${reveal ? "?reveal=true" : ""}`;
-    const keys = await managementJson<ApiKey[]>(accessToken, path).catch(() => []);
-    const list = Array.isArray(keys) ? keys : [];
-    const publishable =
-      list.find((key) => key.type === "publishable") ??
-      list.find((key) => /publishable/i.test(key.name ?? "")) ??
-      list.find((key) => /anon/i.test(key.name ?? ""));
-    const value = publishable?.api_key ?? null;
-    return value && !value.includes("*") ? value : null;
-  }
-
-  return (await read(false)) ?? (await read(true)) ?? "";
+  // Deliberately do not use ?reveal=true. The publishable key is safe to read;
+  // secret keys stay masked. If this response is masked, onboarding falls back
+  // to asking the owner to paste the publishable key.
+  const keys = await managementJson<ApiKey[]>(
+    accessToken,
+    `/projects/${encodeURIComponent(ref)}/api-keys`,
+  ).catch(() => []);
+  const list = Array.isArray(keys) ? keys : [];
+  const publishable =
+    list.find((key) => key.type === "publishable") ??
+    list.find((key) => /publishable/i.test(key.name ?? "")) ??
+    list.find((key) => /anon/i.test(key.name ?? ""));
+  const value = publishable?.api_key ?? null;
+  return value && !value.includes("*") ? value : "";
 }
 
 interface ThirdPartyAuth {

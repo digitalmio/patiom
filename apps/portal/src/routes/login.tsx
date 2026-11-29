@@ -95,8 +95,8 @@ function LoginPage() {
                     Install the open-source{" "}
                     <span className="font-mono text-[11px] text-foreground/75">zelko</span>{" "}
                     schema once and call its functions when you create, rotate, or
-                    revoke a client. Patiom does not copy or read your application
-                    tables.
+                    revoke a client. Its SQL only targets that schema; it does not
+                    copy or export application tables.
                   </ScopeRow>
                   <ScopeRow scope="Auth" access="write">
                     Add one Custom OIDC provider so Supabase trusts Patiom&apos;s
@@ -104,8 +104,8 @@ function LoginPage() {
                   </ScopeRow>
                   <ScopeRow scope="Secrets" access="optional read">
                     Read the project&apos;s publishable key. If you don&apos;t grant it,
-                    Patiom asks you to paste the key during setup. It never reads the
-                    service-role key.
+                    Patiom asks you to paste the key during setup. It only reads the
+                    publishable entry; secret keys stay masked and are never stored.
                   </ScopeRow>
                   <p className="border-t pt-2.5">
                     We never ask for your database password, service-role key, or user

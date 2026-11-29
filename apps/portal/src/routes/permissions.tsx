@@ -20,7 +20,7 @@ const scopes = [
     scope: "Database",
     access: "write",
     title: "Install the schema and manage clients",
-    body: "Patiom runs the open-source zelko schema once, then calls its zelko_* functions when you create, rotate, or revoke a client. It does not copy, export, or read your application tables.",
+    body: "Patiom runs the open-source zelko schema once, then calls its zelko_* functions when you create, rotate, or revoke a client. Its SQL only targets that schema; it does not copy or export application tables.",
     emphasis: true,
   },
   {
@@ -35,7 +35,7 @@ const scopes = [
     scope: "Secrets",
     access: "optional read",
     title: "Read the publishable key",
-    body: "If granted, Patiom reads the publishable key automatically. If not, you paste it during setup. The publishable key is designed to be public. Patiom never reads the service-role key.",
+    body: "If granted, Patiom reads the publishable key automatically. If not, you paste it during setup. The publishable key is designed to be public. Patiom only reads the publishable entry; secret keys stay masked and are never stored.",
   },
 ];
 
