@@ -37,8 +37,8 @@ same client, scope=read:orders → 200 []
 Production admin API also works with a real Supabase user JWT:
 
 ```text
-GET  https://api.patiom.dev/v1/clients → 200
-POST https://api.patiom.dev/v1/clients → 201
+GET  https://api.patiom.run/v1/clients → 200
+POST https://api.patiom.run/v1/clients → 201
 ```
 
 ## What I need from you
@@ -54,29 +54,25 @@ The Worker is deployed, `SIGNING_KEY_JWK` is set, the KV namespace is bound
 and seeded, and these custom domains are attached to `patiom-api`:
 
 ```
-api.patiom.dev
-rtmsptglfwpozzozqthg.patiom.dev
+api.patiom.run
+rtmsptglfwpozzozqthg.patiom.run
 ```
 
-The Worker now also has `*.patiom.run/*` and explicit `.run` custom domains.
-`patiom.run` DNS is active but its Cloudflare edge certificate is still
-provisioning, so HTTPS currently fails. Once it works, add a wildcard A record
-(`*` → `192.0.2.1`, proxied) in `patiom.run` and every future tenant works
-without per-project custom domains. `patiom.dev` remains canonical and verified
-until then.
-
-Local DNS may still return `NXDOMAIN` because of ISP negative caching. Public
-resolvers already see it:
+`patiom.run` is now live with a proxied wildcard A record (`*` → `192.0.2.1`),
+so every future `<ref>.patiom.run` works without per-project custom domains.
+`api.patiom.run` is the admin API; `patiom.dev` remains a working alias.
 
 ```sh
-dig @1.1.1.1 +short rtmsptglfwpozzozqthg.patiom.dev
+pnpm issuer:check https://rtmsptglfwpozzozqthg.patiom.run
 ```
 
-Production Worker verified with `curl --resolve`:
+Verified end-to-end on `.run`:
 
-```sh
-curl --resolve rtmsptglfwpozzozqthg.patiom.dev:443:104.21.54.247 \
-  https://rtmsptglfwpozzozqthg.patiom.dev/.well-known/openid-configuration
+```text
+discovery → 200
+token     → 200
+RLS query → 200 [Hello from Patiom]
+admin API → 200
 ```
 
 ### 3. Add the OIDC provider in Supabase — done
@@ -84,7 +80,7 @@ curl --resolve rtmsptglfwpozzozqthg.patiom.dev:443:104.21.54.247 \
 Custom OIDC provider:
 
 ```
-https://rtmsptglfwpozzozqthg.patiom.dev
+https://rtmsptglfwpozzozqthg.patiom.run
 ```
 
 The project uses asymmetric signing keys. Supabase now accepts Patiom JWTs.
@@ -114,7 +110,7 @@ Save the client id/secret for the dashboard slice. If OAuth cannot get
 ```sh
 # .env.local
 SUPABASE_ACCESS_TOKEN=sbp_...
-ISSUER_URL=https://rtmsptglfwpozzozqthg.patiom.dev
+ISSUER_URL=https://rtmsptglfwpozzozqthg.patiom.run
 
 pnpm onboard
 ```
@@ -131,7 +127,7 @@ pnpm dev
 Create a real Supabase user, then create a client with their JWT:
 
 ```sh
-curl https://api.patiom.dev/v1/clients \
+curl https://api.patiom.run/v1/clients \
   -H "Authorization: Bearer $SUPABASE_USER_JWT" \
   -H "content-type: application/json" \
   -d '{"name":"Production","scopes":["read:items"]}'
@@ -140,7 +136,7 @@ curl https://api.patiom.dev/v1/clients \
 Get a token:
 
 ```sh
-curl https://rtmsptglfwpozzozqthg.patiom.dev/oauth/token \
+curl https://rtmsptglfwpozzozqthg.patiom.run/oauth/token \
   -u "$CLIENT_ID:$CLIENT_SECRET" \
   -d grant_type=client_credentials \
   -d scope=read:items
@@ -162,10 +158,11 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
 
 ## Notes
 
-- `patiom.dev` is on Cloudflare. `patiom.run` is on sslip/nip.io nameservers and
-  has no A record; do not use it until it is moved to Cloudflare.
-- Cloudflare Universal SSL covers `*.patiom.dev` (one level). If you want
-  `<ref>.auth.patiom.dev`, you need a second-level wildcard certificate.
+- `patiom.run` is the canonical runtime domain: `api.patiom.run`,
+  `<ref>.patiom.run`, wildcard DNS, and a verified issuer. `patiom.dev` remains
+  a working alias and hosts the dashboard/marketing.
+- Cloudflare Universal SSL covers `*.patiom.run` (one level). If you want
+  `<ref>.auth.patiom.run`, you need a second-level wildcard certificate.
 - `.env.local` and `.data/` are gitignored. The DB password is not committed.
 - The API never connects to Postgres. The schema smoke/onboarding scripts do,
   from your machine only.

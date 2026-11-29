@@ -4,8 +4,8 @@
 
 **Issuer / API (Cloudflare Workers, Hono)**
 
-- `api.patiom.dev` — admin API for the app's control panel.
-- `<ref>.patiom.dev` — per-project OIDC issuer.
+- `api.patiom.run` — admin API for the app's control panel.
+- `<ref>.patiom.run` — per-project OIDC issuer.
   - `/.well-known/openid-configuration`
   - `/.well-known/jwks.json`
   - `/oauth/token` (`client_credentials`)
@@ -35,7 +35,7 @@
 1. Continue with Supabase (Management API OAuth).
 2. `GET /v1/profile`, `GET /v1/projects`.
 3. Install `zelko` schema via Management API SQL.
-4. Add `https://<ref>.patiom.dev` via Management API third-party auth.
+4. Add `https://<ref>.patiom.run` via Management API third-party auth.
 5. Fetch the publishable key.
 6. Register the project in Patiom's control plane.
 
@@ -55,7 +55,7 @@ uses the same Management API calls.
 
 ### Machine token
 
-1. Client calls `POST https://<ref>.patiom.dev/oauth/token` with client
+1. Client calls `POST https://<ref>.patiom.run/oauth/token` with client
    credentials.
 2. Patiom calls Supabase `RPC public.zelko_verify_client` with the publishable key.
 3. The RPC returns `{ user_id, email, scopes }` or null.

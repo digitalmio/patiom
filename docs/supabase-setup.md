@@ -25,7 +25,7 @@ Add provider → Custom OIDC.
 Issuer URL:
 
 ```
-https://<project-ref>.patiom.dev
+https://<project-ref>.patiom.run
 ```
 
 (For local development the issuer is `http://<ref>.localhost:8787`, but Supabase
@@ -34,8 +34,8 @@ Cloud requires HTTPS. Deploy or use a tunnel before adding it.)
 Supabase reads:
 
 ```
-https://<project-ref>.patiom.dev/.well-known/openid-configuration
-https://<project-ref>.patiom.dev/.well-known/jwks.json
+https://<project-ref>.patiom.run/.well-known/openid-configuration
+https://<project-ref>.patiom.run/.well-known/jwks.json
 ```
 
 Requirements met by the API:
@@ -87,7 +87,7 @@ From the app's backend/control panel, using the signed-in user's Supabase access
 token:
 
 ```bash
-curl https://api.patiom.dev/v1/clients \
+curl https://api.patiom.run/v1/clients \
   -H "Authorization: Bearer $SUPABASE_USER_JWT" \
   -H "content-type: application/json" \
   -d '{"name":"Production","scopes":["read:items"]}'
@@ -122,7 +122,7 @@ const client = await patiom.createClient({
 ## 5. Get a machine token
 
 ```bash
-curl https://<project-ref>.patiom.dev/oauth/token \
+curl https://<project-ref>.patiom.run/oauth/token \
   -u "$CLIENT_ID:$CLIENT_SECRET" \
   -H "content-type: application/x-www-form-urlencoded" \
   --data "grant_type=client_credentials&scope=read:items"

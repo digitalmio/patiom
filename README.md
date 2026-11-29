@@ -11,13 +11,13 @@ Postgres connection and never stores customer client secrets.
 Owner → app.patiom.dev
   Continue with Supabase → onboard project → add OIDC issuer
 
-App control panel → api.patiom.dev/v1/clients
+App control panel → api.patiom.run/v1/clients
   Authorization: Bearer <Supabase user JWT>
   → validates project JWKS
   → RPC zelko.create_client as that user
   → returns client_id + client_secret once
 
-Machine client → <ref>.patiom.dev/oauth/token
+Machine client → <ref>.patiom.run/oauth/token
   grant_type=client_credentials
   → RPC zelko.verify_client via Supabase Data API
   → ES256 JWT: sub=<Supabase user UUID>, role=authenticated,
@@ -43,7 +43,7 @@ Implemented and locally verified:
 - **Full end-to-end M2M flow verified**: Supabase accepted a Patiom JWT through
   Custom OIDC, RLS returned the test row, and a token with only `read:orders`
   returned `[]` because the policy requires `read:items`
-- **Production admin API verified** at `https://api.patiom.dev` with a real
+- **Production admin API verified** at `https://api.patiom.run` with a real
   Supabase user JWT
 - Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config
 - TypeScript SDK
@@ -132,8 +132,8 @@ with an injected fake Supabase RPC.
 
 ## Real Supabase setup
 
-1. Deploy the API on `patiom.dev` (see below) so the issuer is HTTPS.
-2. Add `https://<project-ref>.patiom.dev` in Supabase:
+1. Deploy the API on `patiom.run` (see below) so the issuer is HTTPS.
+2. Add `https://<project-ref>.patiom.run` in Supabase:
    **Authentication → Sign In / Providers → Third-Party Auth → Add provider →
    Custom OIDC**.
 3. Ensure the project uses **asymmetric JWT signing keys** (ES256/RS256). The
@@ -154,7 +154,7 @@ the publishable key:
 ```sh
 # .env.local
 SUPABASE_ACCESS_TOKEN=sbp_...
-ISSUER_URL=https://your-project-ref.patiom.dev
+ISSUER_URL=https://your-project-ref.patiom.run
 
 pnpm onboard
 ```
@@ -176,17 +176,13 @@ pnpm exec wrangler secret put SIGNING_KEY_JWK
 pnpm exec wrangler deploy
 ```
 
-DNS: the production Worker uses explicit custom domains for the POC
-(`api.patiom.dev`, the project issuer, and the same on `patiom.run`). Routes for
-`*.patiom.dev/*` and `*.patiom.run/*` are ready for future tenants.
+DNS: `patiom.run` is the canonical runtime domain. It has a proxied wildcard
+record (`*` → `192.0.2.1`), so the `*.patiom.run/*` route covers every current
+and future `<ref>.patiom.run` issuer without per-project custom domains.
+`api.patiom.run` is the admin API. `patiom.dev` remains a verified alias and
+hosts the dashboard/marketing.
 
-For zero-touch future tenants, add one proxied wildcard A record (`*` →
-`192.0.2.1`) in the `patiom.run` zone; the route then covers every
-`<ref>.patiom.run` without per-project custom domains. `patiom.run` still needs
-its edge certificate to finish provisioning before HTTPS works; `patiom.dev`
-remains the verified canonical issuer until then.
-
-Cloudflare Universal SSL covers one-level wildcards. If you want
+Cloudflare Universal SSL covers one-level wildcards. If you later want
 `<ref>.auth.<domain>`, you need a certificate for that second-level wildcard.
 
 Seed the KV project entry:
@@ -194,7 +190,7 @@ Seed the KV project entry:
 ```sh
 pnpm exec wrangler kv key put --binding PROJECTS \
   "project:<ref>" \
-  '{"ref":"<ref>","supabaseUrl":"https://<ref>.supabase.co","publishableKey":"sb_publishable_...","issuerBase":"patiom.dev","status":"ready","createdAt":"..."}' \
+  '{"ref":"<ref>","supabaseUrl":"https://<ref>.supabase.co","publishableKey":"sb_publishable_...","issuerBase":"patiom.run","status":"ready","createdAt":"..."}' \
   --remote
 ```
 
