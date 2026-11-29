@@ -65,12 +65,27 @@ export function createApp(deps: AppDeps) {
 
   app.use("/.well-known/*", tenantMiddleware);
   app.use("/oauth/token", tenantMiddleware);
+  app.use("/oauth/authorize", tenantMiddleware);
+
+  // OIDC discovery documents conventionally advertise an authorization
+  // endpoint. Patiom is a client_credentials issuer, so the endpoint exists
+  // only to keep strict OIDC discovery clients happy.
+  app.get("/oauth/authorize", (c) =>
+    c.json(
+      {
+        error: "unsupported_response_type",
+        error_description: "Patiom only supports the client_credentials grant",
+      },
+      400,
+    ),
+  );
 
   const metadata = (c: AppContext) => {
     const issuer = issuerFromUrl(c.req.url);
     return c.json(
       {
         issuer,
+        authorization_endpoint: `${issuer}/oauth/authorize`,
         token_endpoint: `${issuer}/oauth/token`,
         jwks_uri: `${issuer}/.well-known/jwks.json`,
         grant_types_supported: ["client_credentials"],
@@ -78,7 +93,7 @@ export function createApp(deps: AppDeps) {
           "client_secret_basic",
           "client_secret_post",
         ],
-        response_types_supported: [],
+        response_types_supported: ["code"],
         subject_types_supported: ["public"],
         id_token_signing_alg_values_supported: ["ES256"],
         scopes_supported: [],
