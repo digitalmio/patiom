@@ -66,6 +66,8 @@ export function createApp(deps: AppDeps) {
   app.use("/.well-known/*", tenantMiddleware);
   app.use("/oauth/token", tenantMiddleware);
   app.use("/oauth/authorize", tenantMiddleware);
+  app.use("/jwks", tenantMiddleware);
+  app.use("/jwks.json", tenantMiddleware);
 
   // OIDC discovery documents conventionally advertise an authorization
   // endpoint. Patiom is a client_credentials issuer, so the endpoint exists
@@ -128,8 +130,10 @@ export function createApp(deps: AppDeps) {
     });
 
   app.get("/.well-known/jwks.json", jwks);
-  // Compatibility with clients that ignore jwks_uri and try the standard path.
+  // Compatibility with clients that ignore jwks_uri and try standard paths.
   app.get("/.well-known/jwks", jwks);
+  app.get("/jwks", jwks);
+  app.get("/jwks.json", jwks);
 
   app.post("/oauth/token", async (c) => {
     const project = c.get("project");
