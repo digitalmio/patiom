@@ -112,6 +112,25 @@ client manager. See [dashboard.md](dashboard.md).
 If OAuth cannot get `database:write`/`auth:write`, use `pnpm onboard` with a
 scoped PAT instead.
 
+### 5. Try the dashboard — next
+
+Open `https://app.patiom.dev/login` and click **Continue with Supabase**.
+
+Expected first run:
+
+1. The project list shows `rtmsptglfwpozzozqthg`.
+2. Opening it claims the POC record for your platform account and moves the two
+   legacy clients to the dashboard owner.
+3. The clients page lists them and lets you create, rotate, and revoke.
+4. Integration shows the issuer, JWKS, RLS example, and token/REST curls.
+
+If you see a 403, update the OAuth app scopes (Projects read, Database write,
+Auth write, Secrets read), then sign out and re-authorize. If the clients page
+fails while the rest of the app works, `database:write` is missing.
+
+The dashboard uses the Management API for owner actions. Client rows, hashes,
+and secrets still live only in the customer project.
+
 ## Optional: automate onboarding with a PAT
 
 ```sh
