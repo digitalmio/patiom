@@ -17,27 +17,21 @@
   revoke → cleanup).
 - Verified the full token endpoint locally against a mock Supabase RPC.
 - Added SDK, README, Supabase setup docs, architecture docs, CI.
-- 16 tests pass; `pnpm check` passes.
+- 17 tests pass; `pnpm check` passes.
+- **Publishable key is set.** Real Supabase PostgREST `verify_client` works; a
+  real Supabase user JWT passed admin auth and created a client; a real RLS test
+  table exists.
 
-The real project is **not fully live yet** because the publishable key and the
-Custom OIDC provider are missing. The local mock proves the flow.
+The only remaining blocker is the **Custom OIDC provider**: the issuer is still
+local HTTP, so Supabase returns `PGRST301` for the M2M token until the API is
+deployed on HTTPS and the issuer is added.
 
 ## What I need from you
 
-### 1. Supabase publishable key
+### 1. Supabase publishable key — done
 
-```sh
-supabase login
-supabase projects api-keys --project-ref rtmsptglfwpozzozqthg
-```
-
-Paste the `sb_publishable_...` value into `.env.local`:
-
-```sh
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-```
-
-Then restart `pnpm dev`.
+`SUPABASE_PUBLISHABLE_KEY` is set in `.env.local`, and the real PostgREST RPC
+path has been verified.
 
 ### 2. Deploy the issuer (needed for Supabase Cloud)
 
