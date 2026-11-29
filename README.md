@@ -148,7 +148,6 @@ pnpm seed
 # restart `pnpm dev` so the JSON store reloads
 curl -u cli_test:secret \
   -H 'Host: demo.localhost' \
-  -H 'content-type: application/x-www-form-urlencoded' \
   --data 'grant_type=client_credentials&scope=read:items' \
   http://127.0.0.1:8787/oauth/token
 ```

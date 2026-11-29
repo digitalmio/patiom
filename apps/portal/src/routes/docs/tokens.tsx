@@ -30,6 +30,11 @@ function TokensPage() {
         code="POST https://<project-ref>.patiom.run/oauth/token
 Content-Type: application/x-www-form-urlencoded"
       />
+      <p>
+        With <code>curl --data</code> or <code>--data-urlencode</code>, the{" "}
+        <code>Content-Type</code> header is set automatically, so the examples below omit
+        it.
+      </p>
 
       <h2>Client authentication</h2>
       <p>Use either HTTP Basic or form fields:</p>
@@ -37,7 +42,6 @@ Content-Type: application/x-www-form-urlencoded"
         title="HTTP Basic"
         language="bash"
         code={`curl -u "$CLIENT_ID:$CLIENT_SECRET" \\
-  -H "content-type: application/x-www-form-urlencoded" \\
   --data "grant_type=client_credentials&scope=read:items" \\
   https://<project-ref>.patiom.run/oauth/token`}
       />
@@ -45,7 +49,6 @@ Content-Type: application/x-www-form-urlencoded"
         title="Form credentials"
         language="bash"
         code={`curl https://<project-ref>.patiom.run/oauth/token \\
-  -H "content-type: application/x-www-form-urlencoded" \\
   --data-urlencode "grant_type=client_credentials" \\
   --data-urlencode "client_id=$CLIENT_ID" \\
   --data-urlencode "client_secret=$CLIENT_SECRET" \\

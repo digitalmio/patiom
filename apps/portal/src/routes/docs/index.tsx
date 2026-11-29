@@ -84,7 +84,6 @@ function GettingStartedPage() {
         title="Issue a token"
         language="bash"
         code={`curl -u "$CLIENT_ID:$CLIENT_SECRET" \\
-  -H "content-type: application/x-www-form-urlencoded" \\
   --data "grant_type=client_credentials&scope=read:items" \\
   https://<project-ref>.patiom.run/oauth/token`}
       />

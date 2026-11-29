@@ -127,7 +127,6 @@ const client = await patiom.createClient({
 ```bash
 curl https://<project-ref>.patiom.run/oauth/token \
   -u "$CLIENT_ID:$CLIENT_SECRET" \
-  -H "content-type: application/x-www-form-urlencoded" \
   --data "grant_type=client_credentials&scope=read:items"
 ```
 

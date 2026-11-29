@@ -24,7 +24,6 @@ create policy "patiom read items"
   );`;
 
   const tokenSnippet = `curl -u "$CLIENT_ID:$CLIENT_SECRET" \\
-  -H "content-type: application/x-www-form-urlencoded" \\
   --data "grant_type=client_credentials&scope=read:items" \\
   ${detail.issuer}/oauth/token`;
 
