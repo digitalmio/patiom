@@ -143,7 +143,16 @@ function DocsLayout() {
       <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <Link to="/docs" aria-label="Patiom docs" className="flex shrink-0 items-center">
+            <Link
+              to="/docs"
+              aria-label="Patiom docs"
+              className="flex shrink-0 items-center transition-opacity hover:opacity-70"
+              onClick={() => {
+                if (window.location.pathname === "/docs") {
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+              }}
+            >
               <Logo className="h-5 w-auto text-foreground" />
             </Link>
             <span className="hidden h-4 w-px bg-border sm:block" />

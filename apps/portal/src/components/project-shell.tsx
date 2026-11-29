@@ -281,10 +281,14 @@ export function ProjectShell({
       <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur sm:px-6">
         <SidebarTrigger className="-ml-1 md:hidden" />
         <Link
-          to="/projects/$ref"
-          params={{ ref: detail.ref }}
-          aria-label="Project overview"
-          className="flex shrink-0 items-center"
+          to="/"
+          aria-label="Patiom home"
+          className="flex shrink-0 items-center transition-opacity hover:opacity-70"
+          onClick={() => {
+            if (window.location.pathname === "/") {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
         >
           <Logo className="h-5 w-auto text-foreground" />
         </Link>
