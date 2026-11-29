@@ -54,6 +54,7 @@ export async function listProjectRecords(): Promise<ProjectRecord[]> {
 export async function requireOwnedProject(
   ref: string,
   user: SessionUser,
+  managedRefs?: Set<string>,
 ): Promise<ProjectRecord> {
   assertRef(ref);
   const project = await readProject(ref);
@@ -62,6 +63,9 @@ export async function requireOwnedProject(
     throw new Error("Project not found.");
   }
   if (!project.ownerId) {
+    // The original POC record predates ownership. Claim it only after
+    // confirming the signed-in Supabase account can see the project.
+    if (!managedRefs?.has(ref)) throw new Error("Project not found.");
     project.ownerId = user.id;
     project.ownerEmail = user.email ?? undefined;
     await putProject(project);
@@ -203,8 +207,12 @@ export async function checkIssuerImpl(ref: string): Promise<{
 
 export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
   const session = await requireSession();
-  const project = await requireOwnedProject(ref, session.user);
   const managed = await listManagedProjects(session.accessToken).catch(() => []);
+  const project = await requireOwnedProject(
+    ref,
+    session.user,
+    new Set(managed.map((row) => row.ref)),
+  );
   const managedProject = managed.find((row) => row.ref === ref);
 
   const { adoptLegacyClients, listClientsForProject } = await import("./clients.server");
