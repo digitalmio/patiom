@@ -19,6 +19,14 @@
 		{
 			"pattern": "*.patiom.dev/*",
 			"zone_name": "patiom.dev"
+		},
+		{
+			"pattern": "api.patiom.dev",
+			"custom_domain": true
+		},
+		{
+			"pattern": "rtmsptglfwpozzozqthg.patiom.dev",
+			"custom_domain": true
 		}
 	]
 }

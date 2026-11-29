@@ -46,10 +46,10 @@ Implemented and locally verified:
 
 Pending:
 
-- **Custom OIDC provider**: the real project has the schema and publishable key,
-  but the issuer is still local HTTP. The same M2M JWT currently gets
-  `PGRST301` from Supabase until the issuer is deployed on HTTPS and added under
-  Third-Party Auth.
+- **Custom OIDC provider**: the issuer is live at
+  `https://<ref>.patiom.dev` (production Worker + KV verified), but it still
+  needs to be added under Supabase Third-Party Auth. Until then the M2M JWT gets
+  `PGRST301`.
 - Owner dashboard and Management API OAuth onboarding
 - Stripe billing
 - Custom scopes and MCP tool policies
@@ -174,9 +174,12 @@ pnpm exec wrangler secret put SIGNING_KEY_JWK
 pnpm exec wrangler deploy
 ```
 
-DNS: `*.patiom.dev` proxied to the Worker. Cloudflare Universal SSL covers
-`<ref>.patiom.dev` (one level). If you want `<ref>.auth.patiom.dev`, you need a
-certificate for that second-level wildcard.
+DNS: the production Worker currently uses explicit custom domains
+(`api.patiom.dev` and the project issuer). The `*.patiom.dev/*` route is ready
+for future tenants; add a proxied wildcard DNS record (or more custom domains)
+when you add them. Cloudflare Universal SSL covers `<ref>.patiom.dev` (one
+level). If you want `<ref>.auth.patiom.dev`, you need a certificate for that
+second-level wildcard.
 
 Seed the KV project entry:
 

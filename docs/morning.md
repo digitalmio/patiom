@@ -22,9 +22,9 @@
   real Supabase user JWT passed admin auth and created a client; a real RLS test
   table exists.
 
-The only remaining blocker is the **Custom OIDC provider**: the issuer is still
-local HTTP, so Supabase returns `PGRST301` for the M2M token until the API is
-deployed on HTTPS and the issuer is added.
+The only remaining blocker is the **Custom OIDC provider**: the issuer is now
+live on HTTPS at `https://rtmsptglfwpozzozqthg.patiom.dev`, but Supabase still
+returns `PGRST301` until that issuer is added under Third-Party Auth.
 
 ## What I need from you
 
@@ -33,48 +33,31 @@ deployed on HTTPS and the issuer is added.
 `SUPABASE_PUBLISHABLE_KEY` is set in `.env.local`, and the real PostgREST RPC
 path has been verified.
 
-### 2. Deploy the issuer (needed for Supabase Cloud)
+### 2. Deploy the issuer — done
 
-Supabase requires HTTPS, so `<ref>.localhost` cannot be added as a provider.
+The Worker is deployed, `SIGNING_KEY_JWK` is set, the KV namespace is bound
+and seeded, and these custom domains are attached to `patiom-api`:
+
+```
+api.patiom.dev
+rtmsptglfwpozzozqthg.patiom.dev
+```
+
+The generic `*.patiom.dev/*` route remains for future tenants; a wildcard DNS
+record is only needed once you add more issuer subdomains.
+
+Local DNS may still return `NXDOMAIN` because of ISP negative caching. Public
+resolvers already see it:
 
 ```sh
-cd apps/api
-pnpm exec wrangler login
-pnpm exec wrangler kv namespace create PROJECTS
+dig @1.1.1.1 +short rtmsptglfwpozzozqthg.patiom.dev
 ```
 
-Put the returned KV id into `apps/api/wrangler.jsonc`, then:
+Production Worker verified with `curl --resolve`:
 
 ```sh
-pnpm exec wrangler secret put SIGNING_KEY_JWK
-# paste the SIGNING_KEY_JWK value from .env.local
-pnpm exec wrangler deploy
-```
-
-Add the wildcard DNS record in Cloudflare (or `*.patiom.dev` will not resolve):
-
-```
-Type:   A
-Name:   *
-IPv4:   192.0.2.1
-Proxy:  Proxied (orange cloud)
-TTL:    Auto
-```
-
-This one wildcard covers both `<ref>.patiom.dev` and `api.patiom.dev`. Then
-check the issuer:
-
-```sh
-pnpm issuer:check https://rtmsptglfwpozzozqthg.patiom.dev
-```
-
-Seed the KV project entry (or wait for the dashboard):
-
-```sh
-pnpm exec wrangler kv key put --binding PROJECTS \
-  "project:rtmsptglfwpozzozqthg" \
-  '{"ref":"rtmsptglfwpozzozqthg","supabaseUrl":"https://rtmsptglfwpozzozqthg.supabase.co","publishableKey":"sb_publishable_...","issuerBase":"patiom.dev","status":"ready","createdAt":"2026-11-29T00:00:00.000Z"}' \
-  --remote
+curl --resolve rtmsptglfwpozzozqthg.patiom.dev:443:104.21.54.247 \
+  https://rtmsptglfwpozzozqthg.patiom.dev/.well-known/openid-configuration
 ```
 
 ### 3. Add the OIDC provider in Supabase
