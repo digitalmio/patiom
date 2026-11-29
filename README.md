@@ -40,17 +40,19 @@ Implemented and locally verified:
 - Schema smoke test against the real Supabase project (pooler)
 - **Real Supabase PostgREST `verify_client`** with the project publishable key
 - **Real Supabase user JWT → admin API** (JWKS verification + `create_client`)
+- **Full end-to-end M2M flow verified**: Supabase accepted a Patiom JWT through
+  Custom OIDC, RLS returned the test row, and a token with only `read:orders`
+  returned `[]` because the policy requires `read:items`
+- **Production admin API verified** at `https://api.patiom.dev` with a real
+  Supabase user JWT
 - Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config
 - TypeScript SDK
 - 17 unit tests, schema smoke test
 
 Pending:
 
-- **Custom OIDC provider**: the issuer is live at
-  `https://<ref>.patiom.dev` (production Worker + KV verified), but it still
-  needs to be added under Supabase Third-Party Auth. Until then the M2M JWT gets
-  `PGRST301`.
 - Owner dashboard and Management API OAuth onboarding
+- Billing, custom scopes, MCP tool policies
 - Stripe billing
 - Custom scopes and MCP tool policies
 - D1/KV control-plane sessions and production seeding

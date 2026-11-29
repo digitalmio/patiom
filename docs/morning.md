@@ -22,9 +22,24 @@
   real Supabase user JWT passed admin auth and created a client; a real RLS test
   table exists.
 
-The only remaining blocker is the **Custom OIDC provider**: the issuer is now
-live on HTTPS at `https://rtmsptglfwpozzozqthg.patiom.dev`, but Supabase still
-returns `PGRST301` until that issuer is added under Third-Party Auth.
+**The MVP thesis is now verified end-to-end.** The issuer is live on HTTPS,
+Supabase trusts it via Custom OIDC, and RLS sees the Patiom claims:
+
+```text
+GET /.well-known/jwks.json → 200
+POST /oauth/token           → 200, ES256 JWT
+GET /rest/v1/patiom_e2e_items with JWT → 200
+[{"id":"...","tenant_id":"rtmsptglfwpozzozqthg","name":"Hello from Patiom"}]
+
+same client, scope=read:orders → 200 []
+```
+
+Production admin API also works with a real Supabase user JWT:
+
+```text
+GET  https://api.patiom.dev/v1/clients → 200
+POST https://api.patiom.dev/v1/clients → 201
+```
 
 ## What I need from you
 
@@ -60,16 +75,15 @@ curl --resolve rtmsptglfwpozzozqthg.patiom.dev:443:104.21.54.247 \
   https://rtmsptglfwpozzozqthg.patiom.dev/.well-known/openid-configuration
 ```
 
-### 3. Add the OIDC provider in Supabase
+### 3. Add the OIDC provider in Supabase — done
 
-Authentication → Sign In / Providers → Third-Party Auth → Add provider →
-Custom OIDC:
+Custom OIDC provider:
 
 ```
 https://rtmsptglfwpozzozqthg.patiom.dev
 ```
 
-Also ensure the project uses asymmetric signing keys. The admin API requires it.
+The project uses asymmetric signing keys. Supabase now accepts Patiom JWTs.
 
 ### 4. Create a Supabase OAuth app for the owner dashboard
 
