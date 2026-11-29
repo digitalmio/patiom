@@ -132,38 +132,6 @@ secrets:read`}
         </tbody>
       </table>
 
-      <h2>Database footprint</h2>
-      <p>
-        The data plane is intentionally small: 4 tables, 7 internal functions, and 5
-        public wrappers. There are no triggers, cron jobs, background workers, or extra
-        containers. <code>pgcrypto</code> is already part of Supabase, so Patiom does not
-        install another extension or service.
-      </p>
-      <p>
-        The dashboard uses the Management API only during onboarding and client changes.
-        The token endpoint uses PostgREST. Patiom does not hold persistent database
-        connections.
-      </p>
-      <CodeBlock
-        title="Inspect the footprint"
-        language="sql"
-        code={`select
-  (select count(*) from pg_tables
-    where schemaname = 'patiom') as tables,
-  (select count(*) from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'patiom') as internal_functions,
-  (select count(*) from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
-      and p.proname like 'patiom_%') as public_rpcs;`}
-      />
-      <DocNote title="Self-hosting on a small VM" variant="info">
-        Patiom adds a few KB of catalogue metadata. The full Supabase stack (Postgres,
-        GoTrue, PostgREST, Realtime, Storage, Kong) is the main memory consumer; a 0.5 GB
-        VM is below the recommended size for that stack, with or without Patiom.
-      </DocNote>
-
       <h2>Token model</h2>
       <ul>
         <li>ES256, 15-minute expiry, no refresh token.</li>
