@@ -5,6 +5,8 @@ node_modules/
 .dev.vars
 .wrangler/
 .data/
+supabase/.temp/
+.supabase/
 dist/
 coverage/
 *.log
