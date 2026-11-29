@@ -14,7 +14,8 @@
     "dev-client": "tsx scripts/dev-client.ts",
     "schema:smoke": "tsx scripts/schema-smoke.ts",
     "mock:supabase": "tsx scripts/mock-supabase.ts",
-    "onboard": "tsx scripts/onboard-supabase.ts"
+    "onboard": "tsx scripts/onboard-supabase.ts",
+    "issuer:check": "tsx scripts/check-issuer.ts"
   },
   "dependencies": {
     "@patiom/core": "workspace:*"
