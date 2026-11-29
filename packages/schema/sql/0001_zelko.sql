@@ -21,7 +21,7 @@ on conflict (key) do nothing;
 
 create table if not exists zelko.clients (
   id text primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null,
   email text,
   name text not null,
   secret_hash text not null,
@@ -84,9 +84,14 @@ revoke all on function zelko._hash_secret(text) from public;
 
 -- Client lifecycle ---------------------------------------------------------
 
+drop function if exists public.zelko_create_client(text, text[]);
 drop function if exists zelko.create_client(text, text[]);
 
-create function zelko.create_client(p_name text, p_scopes text[] default '{}')
+create or replace function zelko.create_client(
+  p_name text,
+  p_scopes text[] default '{}',
+  p_email text default null
+)
 returns table(client_id text, client_secret text)
 language plpgsql
 security definer
@@ -108,7 +113,7 @@ begin
     raise exception 'name too long' using errcode = '22023';
   end if;
 
-  select email into v_email from auth.users where id = v_user;
+  v_email := coalesce(nullif(trim(p_email), ''), (select email from auth.users where id = v_user));
 
   insert into zelko.clients (id, user_id, email, name, secret_hash, secret_prefix, scopes)
   values (
@@ -128,8 +133,8 @@ begin
 end;
 $$;
 
-revoke all on function zelko.create_client(text, text[]) from public;
-grant execute on function zelko.create_client(text, text[]) to authenticated;
+revoke all on function zelko.create_client(text, text[], text) from public;
+grant execute on function zelko.create_client(text, text[], text) to authenticated;
 
 drop function if exists zelko.list_clients();
 
@@ -273,16 +278,20 @@ grant execute on function zelko.verify_client(text, text) to anon, authenticated
 -- zelko schema; these are the RPC names the API calls.
 
 drop function if exists public.zelko_create_client(text, text[]);
-create function public.zelko_create_client(p_name text, p_scopes text[] default '{}')
+create or replace function public.zelko_create_client(
+  p_name text,
+  p_scopes text[] default '{}',
+  p_email text default null
+)
 returns table(client_id text, client_secret text)
 language sql
 security definer
 set search_path = zelko, public, auth
 as $$
-  select * from zelko.create_client(p_name, p_scopes)
+  select * from zelko.create_client(p_name, p_scopes, p_email)
 $$;
-revoke all on function public.zelko_create_client(text, text[]) from public;
-grant execute on function public.zelko_create_client(text, text[]) to authenticated;
+revoke all on function public.zelko_create_client(text, text[], text) from public;
+grant execute on function public.zelko_create_client(text, text[], text) to authenticated;
 
 drop function if exists public.zelko_list_clients();
 create function public.zelko_list_clients()

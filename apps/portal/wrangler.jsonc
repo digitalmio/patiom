@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "patiom-portal",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "DASHBOARD_URL": "https://app.patiom.dev",
+    "ISSUER_BASE": "patiom.run",
+    "API_BASE": "https://api.patiom.run"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PROJECTS",
+      "id": "dd2040bbf72448f091c924dc55d78faf"
+    },
+    {
+      "binding": "SESSIONS",
+      "id": "3de084568fca418d9262d013fdfa4568"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "app.patiom.dev",
+      "custom_domain": true
+    }
+  ]
+}

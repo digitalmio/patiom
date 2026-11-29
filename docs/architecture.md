@@ -2,6 +2,14 @@
 
 ## Planes
 
+**Owner dashboard (Cloudflare Workers, TanStack Start)**
+
+- `app.patiom.dev` — owner console.
+- Supabase Management API OAuth (authorization code + PKCE).
+- Sessions and OAuth tokens in KV, server-side only.
+- Onboarding and client CRUD through the Management API; no Postgres
+  connection, no service-role key.
+
 **Issuer / API (Cloudflare Workers, Hono)**
 
 - `api.patiom.run` — admin API for the app's control panel.
@@ -18,7 +26,7 @@
 
 - `zelko` schema: clients, settings, audit, schema version.
 - Security-definer RPCs:
-  - `public.zelko_create_client(name, scopes)` — `auth.uid()`
+  - `public.zelko_create_client(name, scopes, email)` — `auth.uid()`
   - `public.zelko_list_clients()`
   - `public.zelko_revoke_client(id)`
   - `public.zelko_rotate_client(id)`
@@ -30,19 +38,29 @@
 
 ## Flows
 
-### Owner onboarding (planned dashboard)
+### Owner onboarding
 
 1. Continue with Supabase (Management API OAuth).
 2. `GET /v1/profile`, `GET /v1/projects`.
-3. Install `zelko` schema via Management API SQL.
+3. Install `0001_zelko.sql` and `0002_owner_ids.sql` via Management API SQL.
 4. Add `https://<ref>.patiom.run` via Management API third-party auth.
 5. Fetch the publishable key.
 6. Register the project in Patiom's control plane.
 
-Today this is available as `pnpm onboard` with a scoped PAT; the OAuth version
-uses the same Management API calls.
+The same steps are available as `pnpm onboard` with a scoped PAT.
 
-### End-user client creation
+### Dashboard client CRUD
+
+1. The dashboard sends one Management API SQL statement.
+2. A `MATERIALIZED` CTE sets `request.jwt.claims` to the owner's Supabase
+   platform account id (a UUID) and `role=authenticated`.
+3. The statement calls the existing `public.zelko_*` RPC.
+4. `auth.uid()` returns the platform owner id. Client rows and hashes stay in
+   the customer's database; the secret is returned once and never stored.
+5. `0002_owner_ids.sql` removed the `auth.users` foreign key so platform owner
+   ids are valid `zelko.clients.user_id` values.
+
+### End-user client creation (optional admin API)
 
 1. The app's control panel calls `POST /v1/clients` with the signed-in user's
    Supabase access token.
@@ -87,7 +105,10 @@ uses the same Management API calls.
 - `verify_client` is exposed to `anon`; the client secret is the credential.
   Rate-limit the token endpoint. Hardening: per-tenant shared secret or an Edge
   Function in front of the RPC.
-- Management API SQL is experimental and rate-limited; it is setup-only.
+- Management API SQL is experimental and rate-limited. It is used for setup
+  and owner-initiated client CRUD, not for the token endpoint.
+- The customer's `zelko.clients` rows can outlive a project auth user because
+  `user_id` no longer references `auth.users`. Revocation is explicit.
 - Supabase JWKS cache means key rotation has a propagation delay (up to ~30
   minutes). Token TTL is 15 minutes.
 - `sub` must be a UUID for `auth.uid()`. Use `auth.jwt()->>'sub'` otherwise.

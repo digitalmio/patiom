@@ -15,7 +15,10 @@
     "schema:smoke": "tsx scripts/schema-smoke.ts",
     "mock:supabase": "tsx scripts/mock-supabase.ts",
     "onboard": "tsx scripts/onboard-supabase.ts",
-    "issuer:check": "tsx scripts/check-issuer.ts"
+    "issuer:check": "tsx scripts/check-issuer.ts",
+    "dev:portal": "pnpm --filter @patiom/portal dev",
+    "build:portal": "pnpm --filter @patiom/portal build",
+    "deploy:portal": "pnpm --filter @patiom/portal deploy"
   },
   "dependencies": {
     "@patiom/core": "workspace:*"

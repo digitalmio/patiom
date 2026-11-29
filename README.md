@@ -9,9 +9,11 @@ Postgres connection and never stores customer client secrets.
 
 ```
 Owner → app.patiom.dev
-  Continue with Supabase → onboard project → add OIDC issuer
+  Continue with Supabase OAuth → onboard project (schema + OIDC issuer)
+  → create/rotate/revoke machine clients
+  → client rows and hashes stay in the customer's Supabase database
 
-App control panel → api.patiom.run/v1/clients
+App control panel (optional) → api.patiom.run/v1/clients
   Authorization: Bearer <Supabase user JWT>
   → validates project JWKS
   → RPC zelko.create_client as that user
@@ -20,7 +22,7 @@ App control panel → api.patiom.run/v1/clients
 Machine client → <ref>.patiom.run/oauth/token
   grant_type=client_credentials
   → RPC zelko.verify_client via Supabase Data API
-  → ES256 JWT: sub=<Supabase user UUID>, role=authenticated,
+  → ES256 JWT: sub=<UUID owner>, role=authenticated,
     tenant_id=<ref>, client_id, scopes, exp=15m
   → client calls Supabase directly with apikey + JWT
   → Supabase verifies via JWKS, RLS applies
@@ -45,17 +47,19 @@ Implemented and locally verified:
   returned `[]` because the policy requires `read:items`
 - **Production admin API verified** at `https://api.patiom.run` with a real
   Supabase user JWT
+- **Owner dashboard** at `https://app.patiom.dev`: Supabase Management API OAuth,
+  project onboarding, client CRUD, integration snippets, billing placeholder
+- **Zero-touch `.run` onboarding**: wildcard DNS + route, no per-project custom
+  domains
 - Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config
 - TypeScript SDK
 - 17 unit tests, schema smoke test
 
 Pending:
 
-- Owner dashboard and Management API OAuth onboarding
-- Billing, custom scopes, MCP tool policies
-- Stripe billing
+- Billing (Stripe) and usage metering
 - Custom scopes and MCP tool policies
-- D1/KV control-plane sessions and production seeding
+- D1/DO control-plane upgrades and scheduled key rotation
 
 ## Quickstart
 
@@ -142,8 +146,10 @@ with an injected fake Supabase RPC.
 5. Create a client and call Supabase with `apikey` + `Authorization: Bearer`.
 
 See [docs/supabase-setup.md](docs/supabase-setup.md) for RLS examples and
-troubleshooting. See [docs/morning.md](docs/morning.md) for the exact next
-steps, including the publishable key and Cloudflare deploy.
+troubleshooting. See [docs/dashboard.md](docs/dashboard.md) for the owner
+console, Management API OAuth, and client CRUD. See
+[docs/morning.md](docs/morning.md) for the exact next steps, including the
+publishable key and Cloudflare deploy.
 
 ## Onboarding script (PAT fallback)
 
@@ -164,6 +170,8 @@ OAuth app can do these, the same calls become the dashboard flow.
 
 ## Deploy to Cloudflare Workers
 
+API:
+
 ```sh
 cd apps/api
 pnpm exec wrangler kv namespace create PROJECTS
@@ -175,6 +183,23 @@ Put the returned id into `wrangler.jsonc`, then:
 pnpm exec wrangler secret put SIGNING_KEY_JWK
 pnpm exec wrangler deploy
 ```
+
+Dashboard:
+
+```sh
+pnpm --filter @patiom/api exec wrangler kv namespace create PATIOM_SESSIONS
+pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_ID
+pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_SECRET
+pnpm --filter @patiom/portal run deploy
+```
+
+Use `run deploy`: bare `pnpm deploy` is pnpm's workspace deploy command. See
+[docs/dashboard.md](docs/dashboard.md) for the OAuth app redirect URIs and
+scopes.
+
+Important: `patiom-api` must not own a `*.patiom.dev/*` route, or it will
+swallow `app.patiom.dev`. The API keeps the explicit `api.patiom.dev` and
+current `<ref>.patiom.dev` custom domains; future tenants use `.run`.
 
 DNS: `patiom.run` is the canonical runtime domain. It has a proxied wildcard
 record (`*` → `192.0.2.1`), so the `*.patiom.run/*` route covers every current
@@ -204,10 +229,17 @@ pnpm exec wrangler kv key put --binding PROJECTS \
 - `zelko.verify_client` is callable by `anon`; the client secret is the
   credential. High-entropy secrets plus the token endpoint rate limit protect
   it. A per-tenant shared secret or Edge Function is the hardening step.
-- `sub` is the Supabase user UUID, so `auth.uid()` works. Custom claims drive
-  `auth.jwt()` policies.
+- `sub` is a UUID, so `auth.uid()` works. For dashboard-created clients it is
+  the owner's Supabase platform account id; custom claims drive `auth.jwt()`
+  policies.
 - The admin API trusts only the customer's Supabase Auth JWTs verified against
   the project JWKS.
+- The dashboard stores OAuth access/refresh tokens in KV, server-side only. It
+  never requests or stores a service-role key, and it never persists a client
+  secret after the one-time display.
+- Dashboard client CRUD runs the existing security-definer RPCs through the
+  Management API SQL endpoint with `request.jwt.claims` set to the owner id.
+  The customer's database remains the source of truth.
 
 ## Data ownership
 
@@ -222,19 +254,21 @@ exclusive.
 ## Repo layout
 
 ```
-apps/api             Hono API + issuer + Worker entry
+apps/api             Hono API + issuer + admin API + Worker entry
+apps/portal          Owner dashboard (TanStack Start + Workers)
 packages/core        ES256 keys, JWT claims, scopes, IDs
-packages/schema      SQL migration and security-definer RPCs
+packages/schema      SQL migrations and security-definer RPCs
 packages/sdk         TypeScript admin SDK
 scripts              keygen, schema apply/smoke, seed, mock Supabase, onboarding
-docs                 Supabase setup notes
+docs                 Supabase setup, dashboard, architecture notes
 ```
 
 ## Roadmap
 
-1. Deploy and verify against a real Supabase project.
-2. Owner dashboard: Continue with Supabase (Management API OAuth), project
-   onboarding, billing, stats.
-3. Stripe plans and usage gating.
-4. Custom scopes and MCP tool policies.
-5. D1 for sessions/usage and optional custom domains.
+1. ~~Deploy and verify against a real Supabase project.~~
+2. ~~Owner dashboard with Continue with Supabase, project onboarding, and
+   client management.~~
+3. Add three design partners and validate the onboarding flow with real users.
+4. Stripe plans and usage gating.
+5. Custom scopes and MCP tool policies.
+6. D1/DO control plane for sessions, usage, and key rotation.

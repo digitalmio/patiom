@@ -17,10 +17,6 @@
 	],
 	"routes": [
 		{
-			"pattern": "*.patiom.dev/*",
-			"zone_name": "patiom.dev"
-		},
-		{
 			"pattern": "*.patiom.run/*",
 			"zone_name": "patiom.run"
 		},

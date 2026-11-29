@@ -11,6 +11,7 @@ if (!connectionString) {
 
 const TEST_USER = crypto.randomUUID();
 const OTHER_USER = crypto.randomUUID();
+const PLATFORM_OWNER = crypto.randomUUID();
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(`Assertion failed: ${message}`);
@@ -158,8 +159,39 @@ try {
   assert(afterRevoke === null, "revoked client rejected");
   console.log("✓ revoke_client");
 
+  // Dashboard owners are Patiom platform account ids, not auth.users rows.
+  const platformClient = await asUser(PLATFORM_OWNER, async () => {
+    const result = await client.query(
+      "select client_id, client_secret from public.zelko_create_client($1, $2, $3)",
+      ["Dashboard owner client", ["read:items"], "owner@example.com"],
+    );
+    return result.rows[0] as { client_id: string; client_secret: string };
+  });
+  assert(platformClient.client_id.startsWith("cli_"), "platform owner client created");
+
+  const platformList = await asUser(PLATFORM_OWNER, async () => {
+    const result = await client.query("select id from public.zelko_list_clients()");
+    return result.rows as Array<{ id: string }>;
+  });
+  assert(
+    platformList.some((row) => row.id === platformClient.client_id),
+    "platform owner can list without an auth.users row",
+  );
+
+  const platformVerified = await asAnon(async () => {
+    const result = await client.query("select public.zelko_verify_client($1, $2) as result", [
+      platformClient.client_id,
+      platformClient.client_secret,
+    ]);
+    return result.rows[0].result as { user_id: string; email: string } | null;
+  });
+  assert(platformVerified?.user_id === PLATFORM_OWNER, "platform owner id is the token subject");
+  assert(platformVerified?.email === "owner@example.com", "customer email is stored");
+  console.log("✓ platform owner without auth.users");
+
   await client.query("delete from zelko.clients where user_id = $1", [TEST_USER]);
   await client.query("delete from zelko.clients where user_id = $1", [OTHER_USER]);
+  await client.query("delete from zelko.clients where user_id = $1", [PLATFORM_OWNER]);
   await client.query("delete from auth.users where id = $1", [TEST_USER]);
   await client.query("delete from auth.users where id = $1", [OTHER_USER]);
   console.log("\nSchema smoke test passed.");

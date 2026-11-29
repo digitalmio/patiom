@@ -1,0 +1,148 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter-tight";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f4f4f2;
+  --foreground: #222221;
+  --card: #ececea;
+  --card-foreground: #222221;
+  --surface: #fbfbf9;
+  --surface-foreground: #222221;
+  --popover: #efefed;
+  --popover-foreground: #222221;
+  --primary: #222221;
+  --primary-foreground: #f8f8f6;
+  --secondary: #ececea;
+  --secondary-foreground: #222221;
+  --muted: #e8e8e5;
+  --muted-foreground: #6c6b67;
+  --tile: #ececea;
+  --tile-2: #e5e5e1;
+  --accent: #e5e5e2;
+  --accent-foreground: #222221;
+  --destructive: #d9534f;
+  --destructive-foreground: #ffffff;
+  --border: #dfdfdb;
+  --input: #d0d0cb;
+  --ring: #a8a8a2;
+  --radius: 0.5rem;
+  --sidebar: #efefed;
+  --sidebar-foreground: #222221;
+  --sidebar-muted: #8a8984;
+  --sidebar-primary: #222221;
+  --sidebar-primary-foreground: #f8f8f6;
+  --sidebar-accent: #e5e5e1;
+  --sidebar-accent-foreground: #222221;
+  --sidebar-border: #dfdfdb;
+  --sidebar-ring: #a8a8a2;
+  --signal: #0fa58a;
+  --signal-soft: #cfeee7;
+  --signal-ring: #b7e5dc;
+  --success: #0fa58a;
+  --success-soft: #cfeee7;
+  --success-foreground: #0a6d5c;
+  --warning: #f5b83d;
+  --warning-soft: #fdefcf;
+  --warning-foreground: #8a5b00;
+  --night: #222221;
+  --night-2: #2d2d2a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-tile: var(--tile);
+  --color-tile-2: var(--tile-2);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-signal-ring: var(--signal-ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --font-sans: "Inter Tight Variable", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter Tight Variable", "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply bg-background;
+  }
+
+  body {
+    @apply min-h-screen bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-signal-soft text-foreground;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-lg border bg-card;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -85,25 +85,32 @@ https://rtmsptglfwpozzozqthg.patiom.run
 
 The project uses asymmetric signing keys. Supabase now accepts Patiom JWTs.
 
-### 4. Create a Supabase OAuth app for the owner dashboard
+### 4. Create a Supabase OAuth app for the owner dashboard — done
 
-Supabase Dashboard → Organization → OAuth Apps → Add application.
+The OAuth app is configured, its client id/secret are Worker secrets, and the
+dashboard is live at `https://app.patiom.dev`.
 
-Suggested redirect:
+Registered redirect:
 
 ```
 https://app.patiom.dev/auth/callback
+http://localhost:8788/auth/callback
 ```
 
-Scopes needed for the automated onboarding:
+Scopes used by the dashboard:
 
-- projects: read/write
-- database: write
-- auth: write
-- secrets: read
+- projects:read
+- database:write
+- auth:write
+- auth:read (optional)
+- secrets:read
 
-Save the client id/secret for the dashboard slice. If OAuth cannot get
-`database:write`/`auth:write`, use `pnpm onboard` with a scoped PAT instead.
+The owner signs in with Supabase, picks a project, and Patiom installs the
+schema, adds the Custom OIDC provider, reads the publishable key, and shows the
+client manager. See [dashboard.md](dashboard.md).
+
+If OAuth cannot get `database:write`/`auth:write`, use `pnpm onboard` with a
+scoped PAT instead.
 
 ## Optional: automate onboarding with a PAT
 
@@ -146,10 +153,10 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
 
 ## Decisions still open
 
-- Owner dashboard: Continue with Supabase (Management OAuth) vs PAT fallback.
-  My recommendation is Continue with Supabase as the primary owner login.
 - Billing: defer Stripe until 3 design partners; keep a manual `status/plan`
   flag for now.
+- Design partners: validate the real onboarding flow with three teams before
+  adding billing or more credential types.
 - Data ownership: customer DB is the source of truth; control plane owns
   owner/project/billing/OAuth token. If you need legal ownership or tamper
   resistance, add encryption/replication later.
@@ -163,9 +170,17 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
   a working alias and hosts the dashboard/marketing.
 - Cloudflare Universal SSL covers `*.patiom.run` (one level). If you want
   `<ref>.auth.patiom.run`, you need a second-level wildcard certificate.
-- `.env.local` and `.data/` are gitignored. The DB password is not committed.
+- `.env.local`, `apps/portal/.dev.vars`, and `.data/` are gitignored. The DB
+  password is not committed.
 - The API never connects to Postgres. The schema smoke/onboarding scripts do,
-  from your machine only.
+  from your machine only. The dashboard uses the Supabase Management API over
+  HTTPS, not a Postgres connection.
+- `app.patiom.dev` is the owner dashboard. The API Worker no longer owns
+  `*.patiom.dev/*` (that route swallowed the dashboard); future tenant issuers
+  use `*.patiom.run/*`.
+- The dashboard sets `request.jwt.claims` for the platform owner and calls the
+  existing `zelko_*` RPCs through the Management API SQL endpoint. Client
+  secrets stay in the customer database and are shown once.
 - `verify_client` is exposed to `anon`; the client secret is high entropy and
   the token endpoint is rate-limited. Hardening later: per-tenant shared secret
   or Edge Function.

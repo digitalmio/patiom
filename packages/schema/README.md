@@ -1,6 +1,8 @@
 # Patiom schema
 
 `sql/0001_zelko.sql` installs the data plane in a Supabase project.
+`sql/0002_owner_ids.sql` lets Patiom platform owners (UUIDs) own clients
+without requiring an `auth.users` row in the customer project.
 
 ## Apply
 
@@ -24,7 +26,7 @@ requires `pgcrypto`.
 
 ## Tables
 
-- `zelko.clients` — id, user_id (FK to `auth.users`), email, name, secret_hash,
+- `zelko.clients` — id, user_id (UUID, no FK), email, name, secret_hash,
   secret_prefix, scopes, timestamps, revoked_at.
 - `zelko.audit` — create/revoke/rotate events.
 - `zelko.settings` — HMAC pepper (generated once).
@@ -39,7 +41,7 @@ PostgREST only exposes the `public` schema by default, so the API calls thin
 
 | Public RPC | Caller | Purpose |
 |---|---|---|
-| `public.zelko_create_client(p_name, p_scopes)` | authenticated | Creates a client owned by `auth.uid()`; returns the secret once |
+| `public.zelko_create_client(p_name, p_scopes, p_email)` | authenticated | Creates a client owned by `auth.uid()`; returns the secret once |
 | `public.zelko_list_clients()` | authenticated | Metadata for the caller's clients |
 | `public.zelko_revoke_client(p_id)` | authenticated | Revokes one of the caller's clients |
 | `public.zelko_rotate_client(p_id)` | authenticated | Replaces the secret; returns it once |
@@ -60,6 +62,10 @@ pnpm schema:smoke
 
 Creates a test `auth.users` row, creates a client, verifies it, checks user
 isolation, rotates, revokes, and cleans up. It requires `SUPABASE_DB_URL`.
+
+The dashboard uses platform account UUIDs as `user_id`, so the foreign key to
+`auth.users` is intentionally absent. The smoke test still uses an auth user
+for the legacy admin-API path.
 
 ## RLS example
 

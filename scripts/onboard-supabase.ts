@@ -54,11 +54,16 @@ if (!discovery.ok) {
 }
 console.log("✓ issuer discovery reachable");
 
-const sql = await readFile("packages/schema/sql/0001_zelko.sql", "utf8");
-await call(`/projects/${ref}/database/query`, {
-  method: "POST",
-  body: JSON.stringify({ query: sql }),
-});
+for (const file of [
+  "packages/schema/sql/0001_zelko.sql",
+  "packages/schema/sql/0002_owner_ids.sql",
+]) {
+  const sql = await readFile(file, "utf8");
+  await call(`/projects/${ref}/database/query`, {
+    method: "POST",
+    body: JSON.stringify({ query: sql }),
+  });
+}
 console.log("✓ schema installed");
 
 try {
