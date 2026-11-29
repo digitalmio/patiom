@@ -74,9 +74,10 @@ When an owner clicks **Set up** on a project:
 
 1. The portal verifies the project is visible to the OAuth grant.
 2. It checks that `https://<ref>.<ISSUER_BASE>` serves OIDC discovery.
-3. It runs `packages/schema/sql/0001_zelko.sql` and
-   `packages/schema/sql/0002_owner_ids.sql` through
-   `POST /v1/projects/{ref}/database/query`.
+3. It runs `0003_patiom_schema.sql`, `0001_patiom.sql`,
+   `0002_owner_ids.sql`, and `0004_drop_zelko_aliases.sql` through
+   `POST /v1/projects/{ref}/database/query`. `0003` renames an existing `zelko`
+   schema in place and preserves data.
 4. It adds `https://<ref>.<ISSUER_BASE>` as a Custom OIDC provider via
    `POST /v1/projects/{ref}/config/auth/third-party-auth`.
 5. It reads the publishable key from `/v1/projects/{ref}/api-keys`.
@@ -90,7 +91,7 @@ registry.
 
 The dashboard does not need a project user JWT. It uses the Management API SQL
 endpoint and a single statement that sets the JWT claims before calling the
-existing `public.zelko_*` RPC:
+existing `public.patiom_*` RPC:
 
 ```sql
 with cfg as materialized (
@@ -100,14 +101,16 @@ with cfg as materialized (
 select q.*
 from cfg
 cross join lateral (
-  select * from public.zelko_list_clients()
+  select * from public.patiom_list_clients()
   where cfg.claims is not null
 ) q;
 ```
 
 `auth.uid()` therefore returns the owner's **Supabase platform account id**.
-`0002_owner_ids.sql` drops the old foreign key from `zelko.clients.user_id` to
-`auth.users(id)` so these ids are valid owners. Client rows, hashes, and
+`0002_owner_ids.sql` drops the old foreign key from `patiom.clients.user_id` to
+`auth.users(id)` so these ids are valid owners. Projects migrated from the
+original `zelko` schema keep temporary `public.zelko_*` aliases until
+`0004_drop_zelko_aliases.sql` is applied after the deploy. Client rows, hashes, and
 secrets still live only in the customer's database. The portal never stores a
 client secret after the one-time display.
 

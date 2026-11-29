@@ -49,7 +49,7 @@ function ConnectPage() {
         <tbody>
           <tr>
             <td>
-              Installs the <code>zelko</code> schema
+              Installs the <code>patiom</code> schema
             </td>
             <td>
               Client rows, hashed secrets, scopes, settings, and audit. All access is
@@ -110,11 +110,15 @@ curl https://<project-ref>.patiom.run/.well-known/jwks.json`}
         code={`# from the repo
 pnpm schema:apply
 
-# or with psql
+# or with psql (0003 must run before 0001 on an existing install)
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
-  -f packages/schema/sql/0001_zelko.sql
+  -f packages/schema/sql/0003_patiom_schema.sql
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
-  -f packages/schema/sql/0002_owner_ids.sql`}
+  -f packages/schema/sql/0001_patiom.sql
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
+  -f packages/schema/sql/0002_owner_ids.sql
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
+  -f packages/schema/sql/0004_drop_zelko_aliases.sql`}
       />
       <p>Then add the issuer in Supabase:</p>
       <blockquote>
@@ -148,7 +152,7 @@ pnpm --filter @patiom/api exec wrangler kv key put --binding PROJECTS \\
       <p>
         The dashboard&apos;s OAuth app asks for Projects read, Database write, and Auth
         write. Secrets read is optional; without it, onboarding asks you to paste the
-        publishable key. See <a href="/permissions">the permission notes</a> for the exact
+        publishable key. See <a href="https://app.patiom.dev/permissions">the permission notes</a> for the exact
         grant and what Patiom never touches.
       </p>
     </DocPage>

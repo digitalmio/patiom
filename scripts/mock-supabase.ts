@@ -15,7 +15,7 @@ const server = createServer(async (req, res) => {
     res.end(JSON.stringify(value));
   }
 
-  if (url.pathname === "/rest/v1/rpc/verify_client") {
+  if (url.pathname === "/rest/v1/rpc/patiom_verify_client") {
     if (body?.p_client_id === "cli_test" && body?.p_client_secret === "secret") {
       return json(200, {
         user_id: USER_ID,
@@ -26,10 +26,10 @@ const server = createServer(async (req, res) => {
     return json(200, null);
   }
 
-  if (url.pathname === "/rest/v1/rpc/create_client") {
+  if (url.pathname === "/rest/v1/rpc/patiom_create_client") {
     return json(200, [{ client_id: "cli_new", client_secret: "zcs_new" }]);
   }
-  if (url.pathname === "/rest/v1/rpc/list_clients") {
+  if (url.pathname === "/rest/v1/rpc/patiom_list_clients") {
     return json(200, [
       {
         id: "cli_new",
@@ -41,8 +41,8 @@ const server = createServer(async (req, res) => {
       },
     ]);
   }
-  if (url.pathname === "/rest/v1/rpc/revoke_client") return json(200, true);
-  if (url.pathname === "/rest/v1/rpc/rotate_client") {
+  if (url.pathname === "/rest/v1/rpc/patiom_revoke_client") return json(200, true);
+  if (url.pathname === "/rest/v1/rpc/patiom_rotate_client") {
     return json(200, [{ client_id: body?.p_id ?? "cli_new", client_secret: "zcs_rotated" }]);
   }
 

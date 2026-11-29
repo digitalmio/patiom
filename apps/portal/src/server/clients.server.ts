@@ -111,8 +111,8 @@ export async function adoptLegacyClients(
     session.accessToken,
     project.ref,
     [
-      `update zelko.clients set user_id = ${sqlLiteral(ownerId)} where user_id = ${sqlLiteral(legacyOwnerId)};`,
-      `update zelko.audit set user_id = ${sqlLiteral(ownerId)} where user_id = ${sqlLiteral(legacyOwnerId)};`,
+      `update patiom.clients set user_id = ${sqlLiteral(ownerId)} where user_id = ${sqlLiteral(legacyOwnerId)};`,
+      `update patiom.audit set user_id = ${sqlLiteral(ownerId)} where user_id = ${sqlLiteral(legacyOwnerId)};`,
     ].join("\n"),
   );
   project.legacyOwnerId = undefined;
@@ -126,7 +126,7 @@ export async function listClientsForProject(
   const rows = await ownerQuery(
     session,
     project,
-    "select id, name, scopes, created_at, last_used_at, revoked_at from public.zelko_list_clients();",
+    "select id, name, scopes, created_at, last_used_at, revoked_at from public.patiom_list_clients();",
   );
   return rows.map(toClientSummary);
 }
@@ -152,7 +152,7 @@ export async function createClientImpl(data: {
   const rows = await ownerQuery(
     session,
     project,
-    `select client_id, client_secret from public.zelko_create_client(${sqlLiteral(name)}, ${sqlArray(scopes)}, ${sqlNullableText(email)});`,
+    `select client_id, client_secret from public.patiom_create_client(${sqlLiteral(name)}, ${sqlArray(scopes)}, ${sqlNullableText(email)});`,
   );
   const row = rows[0];
   if (!row) throw new Error("Patiom could not create the client.");
@@ -173,7 +173,7 @@ export async function rotateClientImpl(data: {
   const rows = await ownerQuery(
     session,
     project,
-    `select client_id, client_secret from public.zelko_rotate_client(${sqlLiteral(id)});`,
+    `select client_id, client_secret from public.patiom_rotate_client(${sqlLiteral(id)});`,
   );
   const row = rows[0];
   if (!row) throw new Error("Client not found or already revoked.");
@@ -194,7 +194,7 @@ export async function revokeClientImpl(data: {
   const rows = await ownerQuery(
     session,
     project,
-    `select public.zelko_revoke_client(${sqlLiteral(id)}) as revoked;`,
+    `select public.patiom_revoke_client(${sqlLiteral(id)}) as revoked;`,
   );
   return rows[0]?.revoked === true;
 }

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowRight, Check, Database, ExternalLink, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Database, ExternalLink, KeyRound, Loader2, RefreshCw } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { completeOnboarding, getProjects, onboardProject } from "@/server/projects";
+import type { ProjectSummary } from "@/server/types";
 
 export const Route = createFileRoute("/onboarding")({
   loader: async () => {
@@ -54,6 +55,45 @@ function OnboardingPage() {
     }
   }
 
+  function projectRow(project: ProjectSummary) {
+    return (
+      <li
+        key={project.ref}
+        className="flex flex-col gap-3 border-b border-border/70 px-1 py-4 sm:flex-row sm:items-center sm:gap-4"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-sm font-medium">{project.name}</p>
+            <Badge variant={project.registered ? "success" : "outline"}>
+              {project.registered ? "connected" : project.status.toLowerCase()}
+            </Badge>
+          </div>
+          <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
+            {project.ref}
+            {project.region ? ` · ${project.region}` : ""}
+          </p>
+        </div>
+        {project.registered ? (
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/projects/$ref" params={{ ref: project.ref }}>
+              Open
+              <ArrowRight />
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            onClick={() => setup(project.ref)}
+            disabled={pendingRef !== null}
+          >
+            {pendingRef === project.ref ? <Loader2 className="animate-spin" /> : <Check />}
+            Set up
+          </Button>
+        )}
+      </li>
+    );
+  }
+
   async function finish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!keyRequest) return;
@@ -77,6 +117,20 @@ function OnboardingPage() {
   return (
     <AppShell session={session}>
       <div className="mx-auto max-w-3xl">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" />
+            Projects
+          </Link>
+          <Button variant="ghost" size="sm" onClick={() => router.invalidate()}>
+            <RefreshCw />
+            Refresh
+          </Button>
+        </div>
+
         <p className="eyebrow">Onboarding</p>
         <h1 className="mt-3 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
           Connect a Supabase project
@@ -89,7 +143,7 @@ function OnboardingPage() {
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {[
-            ["Install schema", "zelko.* tables and RPCs"],
+            ["Install schema", "patiom.* tables and RPCs"],
             ["Add OIDC issuer", "Supabase Custom OIDC provider"],
             ["Issue keys", "Per-customer client credentials"],
           ].map(([title, body], index) => (
@@ -188,75 +242,96 @@ function OnboardingPage() {
           </Card>
         ) : null}
 
-        <div className="mt-8 flex items-center justify-between">
-          <h2 className="text-lg font-medium tracking-[-0.02em]">
-            {connected.length > 0 ? "Connected projects" : "Your projects"}
-          </h2>
-          <Button variant="ghost" size="sm" onClick={() => router.invalidate()}>
-            <RefreshCw />
-            Refresh
-          </Button>
-        </div>
-
-        {projects.length === 0 ? (
-          <Card className="mt-3">
-            <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <Database className="size-5 text-muted-foreground" />
-              <p className="text-sm font-medium">No Supabase projects found</p>
-              <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                Create a project in the Supabase dashboard, then refresh this page.
+        {connected.length > 0 ? (
+          <section className="mt-8">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-medium tracking-[-0.02em]">Connected</h2>
+              <p className="text-xs text-muted-foreground">
+                {connected.length} project{connected.length === 1 ? "" : "s"}
               </p>
+            </div>
+            <ul className="mt-3 border-t border-border/70">
+              {connected.map((project) => projectRow(project))}
+            </ul>
+          </section>
+        ) : null}
+
+        {available.length > 0 ? (
+          <section className="mt-8">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-medium tracking-[-0.02em]">Available to connect</h2>
+              <p className="text-xs text-muted-foreground">
+                {available.length} project{available.length === 1 ? "" : "s"}
+              </p>
+            </div>
+            <ul className="mt-3 border-t border-border/70">
+              {available.map((project) => projectRow(project))}
+            </ul>
+          </section>
+        ) : null}
+
+        {available.length === 0 && projects.length > 0 ? (
+          <Card className="mt-8">
+            <CardContent className="flex flex-col items-start gap-4 px-6 py-6 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium">
+                  All your Supabase projects are connected
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Create another project in Supabase, then refresh this page.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" asChild>
+                  <a
+                    href="https://supabase.com/dashboard/projects"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open Supabase
+                    <ExternalLink />
+                  </a>
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => router.invalidate()}>
+                  <RefreshCw />
+                  Refresh
+                </Button>
+              </div>
             </CardContent>
           </Card>
-        ) : (
-          <ul className="mt-3 border-t border-border/70">
-            {[...connected, ...available].map((project) => (
-              <li
-                key={project.ref}
-                className="flex flex-col gap-3 border-b border-border/70 px-1 py-4 sm:flex-row sm:items-center sm:gap-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-medium">{project.name}</p>
-                    <Badge variant={project.registered ? "success" : "outline"}>
-                      {project.registered ? "connected" : project.status.toLowerCase()}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
-                    {project.ref}
-                    {project.region ? ` · ${project.region}` : ""}
-                  </p>
-                </div>
-                {project.registered ? (
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to="/projects/$ref" params={{ ref: project.ref }}>
-                      Open
-                      <ArrowRight />
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    onClick={() => setup(project.ref)}
-                    disabled={pendingRef !== null}
-                  >
-                    {pendingRef === project.ref ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <Check />
-                    )}
-                    Set up
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        ) : null}
+
+        {projects.length === 0 ? (
+          <Card className="mt-8">
+            <CardContent className="flex flex-col items-start gap-4 px-6 py-8">
+              <span className="grid size-10 place-items-center rounded-full border bg-surface">
+                <Database className="size-4 text-muted-foreground" />
+              </span>
+              <div>
+                <p className="text-sm font-medium">No Supabase projects found</p>
+                <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
+                  Create a project in the Supabase dashboard, then refresh this page.
+                </p>
+              </div>
+              <Button asChild>
+                <a
+                  href="https://supabase.com/dashboard/projects"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open Supabase
+                  <ExternalLink />
+                </a>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
 
         <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
           Setup uses the Supabase Management API with your OAuth grant. It needs
-          Projects read, Database write, Auth write, and Secrets read. You can revoke
-          access from your Supabase organization at any time.
+          Projects read, Database write, and Auth write. Secrets read is optional; without
+          it, you&apos;ll paste the publishable key. You can revoke access from your
+          Supabase organization at any time.
         </p>
       </div>
     </AppShell>

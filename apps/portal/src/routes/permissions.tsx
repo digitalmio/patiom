@@ -20,7 +20,7 @@ const scopes = [
     scope: "Database",
     access: "write",
     title: "Install the schema and manage clients",
-    body: "Patiom runs the open-source zelko schema once, then calls its zelko_* functions when you create, rotate, or revoke a client. Its SQL only targets that schema; it does not copy or export application tables.",
+    body: "Patiom runs the open-source patiom schema once, then calls its patiom_* functions when you create, rotate, or revoke a client. Its SQL only targets that schema; it does not copy or export application tables.",
     emphasis: true,
   },
   {
@@ -49,7 +49,7 @@ const never = [
 
 const stays = [
   "Client rows, hashes, and scopes",
-  "The zelko schema and audit trail",
+  "The patiom schema and audit trail",
   "OIDC configuration and RLS policies",
   "The publishable key (safe to expose)",
 ];

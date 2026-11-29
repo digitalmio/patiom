@@ -17,12 +17,27 @@ function isPublicPath(pathname: string): boolean {
 
 export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
-    if (location.pathname === "/") {
-      const host = await getRequestHostname();
-      if (host === "patiom.dev" || host === "www.patiom.dev") {
-        throw redirect({ to: "/docs" });
+    const host =
+      typeof window !== "undefined" ? window.location.host : await getRequestHostname();
+    const docsHost = host === "patiom.dev" || host === "www.patiom.dev";
+
+    if (docsHost) {
+      if (location.pathname === "/") {
+        throw redirect({ href: "/docs" });
+      }
+      const allowed =
+        location.pathname === "/docs" ||
+        location.pathname.startsWith("/docs/") ||
+        location.pathname.startsWith("/assets/") ||
+        location.pathname === "/favicon.svg";
+      if (!allowed) {
+        const suffix = location.href.replace(/^https?:\/\/[^/]+/, "");
+        throw redirect({
+          href: `https://app.patiom.dev${suffix.startsWith("/") ? suffix : `/${suffix}`}`,
+        });
       }
     }
+
     if (isPublicPath(location.pathname)) return { session: null };
     const session = await getSession();
     if (!session) throw redirect({ to: "/login", search: { error: undefined } });

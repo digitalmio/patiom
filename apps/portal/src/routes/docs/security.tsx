@@ -25,7 +25,7 @@ function SecurityPage() {
     >
       <DocNote title="Plain-language permission notes" variant="success">
         The same content, without the API details, is at{" "}
-        <a href="/permissions">/permissions</a>.
+        <a href="https://app.patiom.dev/permissions">/permissions</a>.
       </DocNote>
 
       <h2>OAuth scopes</h2>
@@ -51,7 +51,7 @@ function SecurityPage() {
               <code>database:write</code>
             </td>
             <td>
-              Run the <code>zelko</code> schema migration and the security-definer RPCs for
+              Run the <code>patiom</code> schema migration and the security-definer RPCs for
               client CRUD. This is the broadest permission.
             </td>
           </tr>
@@ -111,7 +111,7 @@ secrets:read`}
         <tbody>
           <tr>
             <td>Client ids, hashes, prefixes, scopes, audit</td>
-            <td>Customer&apos;s Supabase database, <code>zelko</code> schema.</td>
+            <td>Customer&apos;s Supabase database, <code>patiom</code> schema.</td>
           </tr>
           <tr>
             <td>Plaintext client secrets</td>
@@ -131,6 +131,38 @@ secrets:read`}
           </tr>
         </tbody>
       </table>
+
+      <h2>Database footprint</h2>
+      <p>
+        The data plane is intentionally small: 4 tables, 7 internal functions, and 5
+        public wrappers. There are no triggers, cron jobs, background workers, or extra
+        containers. <code>pgcrypto</code> is already part of Supabase, so Patiom does not
+        install another extension or service.
+      </p>
+      <p>
+        The dashboard uses the Management API only during onboarding and client changes.
+        The token endpoint uses PostgREST. Patiom does not hold persistent database
+        connections.
+      </p>
+      <CodeBlock
+        title="Inspect the footprint"
+        language="sql"
+        code={`select
+  (select count(*) from pg_tables
+    where schemaname = 'patiom') as tables,
+  (select count(*) from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'patiom') as internal_functions,
+  (select count(*) from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname like 'patiom_%') as public_rpcs;`}
+      />
+      <DocNote title="Self-hosting on a small VM" variant="info">
+        Patiom adds a few KB of catalogue metadata. The full Supabase stack (Postgres,
+        GoTrue, PostgREST, Realtime, Storage, Kong) is the main memory consumer; a 0.5 GB
+        VM is below the recommended size for that stack, with or without Patiom.
+      </DocNote>
 
       <h2>Token model</h2>
       <ul>
@@ -170,7 +202,7 @@ secrets:read`}
       <h2>The database-write trade-off</h2>
       <p>
         <code>database:write</code> lets Patiom run SQL as the project owner. We use it only
-        for the schema migration and the <code>zelko_*</code> RPCs, but the capability is
+        for the schema migration and the <code>patiom_*</code> RPCs, but the capability is
         broader than the use. If you want to reduce the blast radius:
       </p>
       <ul>
@@ -180,7 +212,7 @@ secrets:read`}
       </ul>
 
       <DocNote title="Customer owns the database" variant="warning">
-        The customer has root on the <code>zelko</code> schema. Patiom does not pretend the
+        The customer has root on the <code>patiom</code> schema. Patiom does not pretend the
         data is exclusive. If legal ownership or tamper resistance becomes a requirement,
         add encrypted replication or envelope encryption.
       </DocNote>

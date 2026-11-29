@@ -28,7 +28,7 @@ try {
   ]);
   await client.query("set local role authenticated");
   const result = await client.query(
-    "select client_id, client_secret from zelko.create_client($1, $2)",
+    "select client_id, client_secret from patiom.create_client($1, $2)",
     [name, scopes],
   );
   await client.query("commit");

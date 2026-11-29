@@ -54,16 +54,19 @@ if (!discovery.ok) {
 }
 console.log("✓ issuer discovery reachable");
 
-for (const file of [
-  "packages/schema/sql/0001_zelko.sql",
+const schemaFiles = [
+  "packages/schema/sql/0003_patiom_schema.sql",
+  "packages/schema/sql/0001_patiom.sql",
   "packages/schema/sql/0002_owner_ids.sql",
-]) {
-  const sql = await readFile(file, "utf8");
-  await call(`/projects/${ref}/database/query`, {
-    method: "POST",
-    body: JSON.stringify({ query: sql }),
-  });
-}
+  "packages/schema/sql/0004_drop_zelko_aliases.sql",
+];
+const sql = (
+  await Promise.all(schemaFiles.map((file) => readFile(file, "utf8")))
+).join("\n\n");
+await call(`/projects/${ref}/database/query`, {
+  method: "POST",
+  body: JSON.stringify({ query: sql }),
+});
 console.log("✓ schema installed");
 
 try {

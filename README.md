@@ -20,12 +20,12 @@ Owner → app.patiom.dev
 App control panel (optional) → api.patiom.run/v1/clients
   Authorization: Bearer <Supabase user JWT>
   → validates project JWKS
-  → RPC zelko.create_client as that user
+  → RPC patiom.create_client as that user
   → returns client_id + client_secret once
 
 Machine client → <ref>.patiom.run/oauth/token
   grant_type=client_credentials
-  → RPC zelko.verify_client via Supabase Data API
+  → RPC patiom.verify_client via Supabase Data API
   → ES256 JWT: sub=<UUID owner>, role=authenticated,
     tenant_id=<ref>, client_id, scopes, exp=15m
   → client calls Supabase directly with apikey + JWT
@@ -33,6 +33,19 @@ Machine client → <ref>.patiom.run/oauth/token
 ```
 
 No proxy. No end-user dashboard. No direct database connection from the API.
+
+## Dashboard flow
+
+1. Sign in at `app.patiom.dev` with Supabase.
+2. Land on the **Projects** home. With nothing connected, it explains what
+   Patiom will install and offers **Connect project**.
+3. Pick a Supabase project. Patiom installs the `patiom` schema, adds the
+   Custom OIDC provider, and connects the publishable key.
+4. Open the project, create an API client, and exchange it for a token.
+
+The onboarding page is the project picker, not the home. The home always has a
+**Connect project** button, even when every Supabase project is already
+connected.
 
 ## Status
 
@@ -42,7 +55,7 @@ Implemented and locally verified:
 - `POST /oauth/token` with `client_credentials`
 - Admin API: create/list/revoke/rotate clients, authenticated by the customer's
   Supabase user JWT
-- `zelko` schema + security-definer RPCs in the customer's Supabase project
+- `patiom` schema + security-definer RPCs in the customer's Supabase project
 - Schema smoke test against the real Supabase project (pooler)
 - **Real Supabase PostgREST `verify_client`** with the project publishable key
 - **Real Supabase user JWT → admin API** (JWKS verification + `create_client`)
@@ -232,7 +245,7 @@ pnpm exec wrangler kv key put --binding PROJECTS \
 - Only the publishable key is sent to Supabase. No service-role key is stored.
 - Client secrets are generated and hashed inside the customer's Supabase
   project; Patiom never stores them.
-- `zelko.verify_client` is callable by `anon`; the client secret is the
+- `patiom.verify_client` is callable by `anon`; the client secret is the
   credential. High-entropy secrets plus the token endpoint rate limit protect
   it. A per-tenant shared secret or Edge Function is the hardening step.
 - `sub` is a UUID, so `auth.uid()` works. For dashboard-created clients it is
@@ -249,7 +262,7 @@ pnpm exec wrangler kv key put --binding PROJECTS \
 
 ## Data ownership
 
-The customer's Supabase project is the source of truth for the `zelko` schema.
+The customer's Supabase project is the source of truth for the `patiom` schema.
 They have root access to it. Patiom's control plane owns the owner account,
 project registry, OAuth refresh token, billing, and aggregated usage.
 

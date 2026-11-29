@@ -69,7 +69,7 @@ function GettingStartedPage() {
         <li>
           <strong>Connect a project.</strong> Sign in at{" "}
           <a href="https://app.patiom.dev">app.patiom.dev</a> and pick a Supabase
-          project. Patiom installs the <code>zelko</code> schema, adds a Custom OIDC
+          project. Patiom installs the <code>patiom</code> schema, adds a Custom OIDC
           provider, and connects the publishable key.
         </li>
         <li>
@@ -135,7 +135,7 @@ function GettingStartedPage() {
       <h2>Where things live</h2>
       <p>
         The customer&apos;s Supabase project is the source of truth for the{" "}
-        <code>zelko</code> schema: client rows, hashed secrets, scopes, and the audit
+        <code>patiom</code> schema: client rows, hashed secrets, scopes, and the audit
         trail. Patiom&apos;s control plane holds the project registry, owner/org mapping,
         OAuth tokens, and billing. Patiom never stores a client secret after the one-time
         display.

@@ -153,7 +153,7 @@ function DocsLayout() {
           </div>
           <div className="flex items-center gap-1.5">
             <a
-              href="/permissions"
+              href="https://app.patiom.dev/permissions"
               className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground sm:block"
             >
               Permissions
@@ -175,7 +175,7 @@ function DocsLayout() {
             <DocsNav pathname={pathname} />
             <div className="mt-8 border-t pt-4">
               <a
-                href="/permissions"
+                href="https://app.patiom.dev/permissions"
                 className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
               >
                 Why these permissions?

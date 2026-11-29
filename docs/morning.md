@@ -9,9 +9,9 @@
   - `POST /oauth/token` (`client_credentials`)
   - `POST/GET/DELETE /v1/clients`, `POST /v1/clients/:id/rotate`
   - Supabase user JWT verification via project JWKS
-- Installed the `zelko` schema in `rtmsptglfwpozzozqthg` via the Frankfurt
+- Installed the `patiom` schema in `rtmsptglfwpozzozqthg` via the Frankfurt
   pooler.
-- Added `zelko.create_client`, `list_clients`, `revoke_client`,
+- Added `patiom.create_client`, `list_clients`, `revoke_client`,
   `rotate_client`, `verify_client` with RLS/isolation.
 - Verified the schema with `pnpm schema:smoke` (create → verify → rotate →
   revoke → cleanup).
@@ -187,6 +187,11 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
 
 ## Notes
 
+- The data-plane schema is `patiom` (renamed in place from the original
+  `zelko` schema by `0003_patiom_schema.sql`). Client rows and the HMAC pepper
+  were preserved.
+- The dashboard lands on a Projects home. Connect projects there; the
+  onboarding page is the picker, not the home.
 - `patiom.run` is the canonical runtime domain: `api.patiom.run`,
   `<ref>.patiom.run`, wildcard DNS, and a verified issuer. `patiom.dev` remains
   a working alias and hosts the dashboard/marketing.
@@ -201,7 +206,7 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
   `*.patiom.dev/*` (that route swallowed the dashboard); future tenant issuers
   use `*.patiom.run/*`.
 - The dashboard sets `request.jwt.claims` for the platform owner and calls the
-  existing `zelko_*` RPCs through the Management API SQL endpoint. Client
+  existing `patiom_*` RPCs through the Management API SQL endpoint. Client
   secrets stay in the customer database and are shown once.
 - `verify_client` is exposed to `anon`; the client secret is high entropy and
   the token endpoint is rate-limited. Hardening later: per-tenant shared secret

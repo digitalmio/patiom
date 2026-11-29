@@ -24,13 +24,13 @@
 
 **Data plane (customer's Supabase project)**
 
-- `zelko` schema: clients, settings, audit, schema version.
+- `patiom` schema: clients, settings, audit, schema version.
 - Security-definer RPCs:
-  - `public.zelko_create_client(name, scopes, email)` — `auth.uid()`
-  - `public.zelko_list_clients()`
-  - `public.zelko_revoke_client(id)`
-  - `public.zelko_rotate_client(id)`
-  - `public.zelko_verify_client(id, secret)` — `anon`-callable
+  - `public.patiom_create_client(name, scopes, email)` — `auth.uid()`
+  - `public.patiom_list_clients()`
+  - `public.patiom_revoke_client(id)`
+  - `public.patiom_rotate_client(id)`
+  - `public.patiom_verify_client(id, secret)` — `anon`-callable
 - All API operations go through PostgREST over HTTPS with either the user's
   Supabase JWT (admin operations) or the project's publishable key (token
   verification).
@@ -42,7 +42,7 @@
 
 1. Continue with Supabase (Management API OAuth).
 2. `GET /v1/profile`, `GET /v1/projects`.
-3. Install `0001_zelko.sql` and `0002_owner_ids.sql` via Management API SQL.
+3. Install `0003_patiom_schema.sql`, `0001_patiom.sql`, `0002_owner_ids.sql`, and `0004_drop_zelko_aliases.sql` via Management API SQL. `0003` renames an existing `zelko` schema in place.
 4. Add `https://<ref>.patiom.run` via Management API third-party auth.
 5. Fetch the publishable key.
 6. Register the project in Patiom's control plane.
@@ -54,11 +54,11 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
 1. The dashboard sends one Management API SQL statement.
 2. A `MATERIALIZED` CTE sets `request.jwt.claims` to the owner's Supabase
    platform account id (a UUID) and `role=authenticated`.
-3. The statement calls the existing `public.zelko_*` RPC.
+3. The statement calls the existing `public.patiom_*` RPC.
 4. `auth.uid()` returns the platform owner id. Client rows and hashes stay in
    the customer's database; the secret is returned once and never stored.
 5. `0002_owner_ids.sql` removed the `auth.users` foreign key so platform owner
-   ids are valid `zelko.clients.user_id` values.
+   ids are valid `patiom.clients.user_id` values.
 
 ### End-user client creation (optional admin API)
 
@@ -66,7 +66,7 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
    Supabase access token.
 2. Patiom decodes `iss`, resolves `<ref>`, checks the project is `ready`.
 3. Patiom verifies the JWT against the project JWKS.
-4. Patiom calls Supabase `RPC public.zelko_create_client` with the same user JWT and
+4. Patiom calls Supabase `RPC public.patiom_create_client` with the same user JWT and
    the project's publishable key.
 5. Supabase RLS/`auth.uid()` binds the client to that user.
 6. Patiom returns the client secret once.
@@ -75,7 +75,7 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
 
 1. Client calls `POST https://<ref>.patiom.run/oauth/token` with client
    credentials.
-2. Patiom calls Supabase `RPC public.zelko_verify_client` with the publishable key.
+2. Patiom calls Supabase `RPC public.patiom_verify_client` with the publishable key.
 3. The RPC returns `{ user_id, email, scopes }` or null.
 4. Patiom mints a 15-minute ES256 JWT:
    - `iss` = issuer host
@@ -107,11 +107,11 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
   Function in front of the RPC.
 - Management API SQL is experimental and rate-limited. It is used for setup
   and owner-initiated client CRUD, not for the token endpoint.
-- The customer's `zelko.clients` rows can outlive a project auth user because
+- The customer's `patiom.clients` rows can outlive a project auth user because
   `user_id` no longer references `auth.users`. Revocation is explicit.
 - Supabase JWKS cache means key rotation has a propagation delay (up to ~30
   minutes). Token TTL is 15 minutes.
 - `sub` must be a UUID for `auth.uid()`. Use `auth.jwt()->>'sub'` otherwise.
 - No per-API-call analytics without a proxy. Stats are token issuance only.
-- The customer has root on the `zelko` schema. Legal ownership needs contracts
+- The customer has root on the `patiom` schema. Legal ownership needs contracts
   or encrypted replication.

@@ -1,6 +1,8 @@
 import "@tanstack/react-start/server-only";
-import schema0001 from "../../../../packages/schema/sql/0001_zelko.sql?raw";
+import schema0001 from "../../../../packages/schema/sql/0001_patiom.sql?raw";
 import schema0002 from "../../../../packages/schema/sql/0002_owner_ids.sql?raw";
+import schema0003 from "../../../../packages/schema/sql/0003_patiom_schema.sql?raw";
+import schema0004 from "../../../../packages/schema/sql/0004_drop_zelko_aliases.sql?raw";
 import {
   ensureOidcProvider,
   getPublishableKey,
@@ -190,7 +192,11 @@ export async function onboardProjectImpl(ref: string): Promise<{
     );
   }
 
-  await runQuery(session.accessToken, ref, `${schema0001}\n\n${schema0002}`);
+  await runQuery(
+    session.accessToken,
+    ref,
+    `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}`,
+  );
   const oidc = await ensureOidcProvider(session.accessToken, ref, issuer);
   const publishableKey = await getPublishableKey(session.accessToken, ref);
   if (!publishableKey) {
@@ -229,7 +235,7 @@ export async function completeOnboardingImpl(data: {
 
   const publishableKey = normalizePublishableKey(data.publishableKey);
   const supabaseUrl = `https://${data.ref}.supabase.co`;
-  const check = await fetch(`${supabaseUrl}/rest/v1/rpc/zelko_verify_client`, {
+  const check = await fetch(`${supabaseUrl}/rest/v1/rpc/patiom_verify_client`, {
     method: "POST",
     headers: {
       apikey: publishableKey,

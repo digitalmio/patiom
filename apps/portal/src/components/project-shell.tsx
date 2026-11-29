@@ -298,7 +298,7 @@ export function ProjectShell({
             </a>
           </Button>
           <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
-            <Link to="/onboarding" aria-label="All projects">
+            <Link to="/" aria-label="All projects">
               <ListChecks />
               <span className="hidden sm:inline">Projects</span>
             </Link>

@@ -67,6 +67,11 @@ function redirect(location: string, headers: Headers = new Headers()): Response 
   return new Response(null, { status: 302, headers });
 }
 
+function isDocsHost(request: Request): boolean {
+  const host = new URL(request.url).host;
+  return host === "patiom.dev" || host === "www.patiom.dev";
+}
+
 function loginError(request: Request, message: string): Response {
   const headers = new Headers();
   headers.append(
@@ -77,6 +82,11 @@ function loginError(request: Request, message: string): Response {
 }
 
 export async function startOAuth(request: Request): Promise<Response> {
+  if (isDocsHost(request)) {
+    const search = new URL(request.url).search;
+    return redirect(`https://app.patiom.dev/api/auth/start${search}`);
+  }
+
   const env = portalEnv();
   if (!env.SUPABASE_OAUTH_CLIENT_ID || !env.SUPABASE_OAUTH_CLIENT_SECRET) {
     return loginError(request, "Supabase OAuth is not configured.");
@@ -110,6 +120,9 @@ export async function startOAuth(request: Request): Promise<Response> {
 
 export async function handleOAuthCallback(request: Request): Promise<Response> {
   const url = new URL(request.url);
+  if (isDocsHost(request)) {
+    return redirect(`https://app.patiom.dev/auth/callback${url.search}`);
+  }
   const error = url.searchParams.get("error");
   if (error) {
     const description = url.searchParams.get("error_description") ?? error;
@@ -172,6 +185,10 @@ export async function handleOAuthCallback(request: Request): Promise<Response> {
 }
 
 export async function handleSignOut(request: Request): Promise<Response> {
+  if (isDocsHost(request)) {
+    return redirect("https://app.patiom.dev/login");
+  }
+
   const id = cookieValue(request, SESSION_COOKIE);
   if (id) await deleteSession(id);
   const headers = new Headers();

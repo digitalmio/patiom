@@ -47,7 +47,7 @@ describe("api", () => {
       const body = init?.body ? JSON.parse(String(init.body)) : null;
       captured.push({ url, body, headers: new Headers(init?.headers) });
 
-      if (url.endsWith("/rest/v1/rpc/zelko_verify_client")) {
+      if (url.endsWith("/rest/v1/rpc/patiom_verify_client")) {
         if (body?.p_client_id === "cli_test" && body?.p_client_secret === "secret") {
           return Response.json({
             user_id: USER_ID,
@@ -57,10 +57,10 @@ describe("api", () => {
         }
         return Response.json(null);
       }
-      if (url.endsWith("/rest/v1/rpc/zelko_create_client")) {
+      if (url.endsWith("/rest/v1/rpc/patiom_create_client")) {
         return Response.json([{ client_id: "cli_new", client_secret: "zcs_new" }]);
       }
-      if (url.endsWith("/rest/v1/rpc/zelko_list_clients")) {
+      if (url.endsWith("/rest/v1/rpc/patiom_list_clients")) {
         return Response.json([
           {
             id: "cli_new",
@@ -72,8 +72,8 @@ describe("api", () => {
           },
         ]);
       }
-      if (url.endsWith("/rest/v1/rpc/zelko_revoke_client")) return Response.json(true);
-      if (url.endsWith("/rest/v1/rpc/zelko_rotate_client")) {
+      if (url.endsWith("/rest/v1/rpc/patiom_revoke_client")) return Response.json(true);
+      if (url.endsWith("/rest/v1/rpc/patiom_rotate_client")) {
         return Response.json([{ client_id: "cli_new", client_secret: "zcs_rotated" }]);
       }
       return new Response("not found", { status: 404 });
@@ -142,7 +142,7 @@ describe("api", () => {
       client_id: "cli_test",
       scopes: ["read:items"],
     });
-    expect(captured[0]?.url).toBe("https://demo.supabase.co/rest/v1/rpc/zelko_verify_client");
+    expect(captured[0]?.url).toBe("https://demo.supabase.co/rest/v1/rpc/patiom_verify_client");
     expect(captured[0]?.headers.get("apikey")).toBe("pk_test");
   });
 
@@ -188,7 +188,7 @@ describe("api", () => {
     const body = (await response.json()) as Record<string, unknown>;
     expect(body.client_id).toBe("cli_new");
     expect(body.client_secret).toBe("zcs_new");
-    expect(captured[0]?.url).toBe("https://demo.supabase.co/rest/v1/rpc/zelko_create_client");
+    expect(captured[0]?.url).toBe("https://demo.supabase.co/rest/v1/rpc/patiom_create_client");
     expect(captured[0]?.headers.get("authorization")).toBe(`Bearer ${userToken}`);
     expect(captured[0]?.headers.get("apikey")).toBe("pk_test");
   });

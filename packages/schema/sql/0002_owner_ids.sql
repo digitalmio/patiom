@@ -6,7 +6,7 @@
 -- The RPCs only compare `user_id` to `auth.uid()`, which Patiom supplies when it
 -- runs owner actions through the Management API.
 
-alter table zelko.clients
+alter table patiom.clients
   drop constraint if exists clients_user_id_fkey;
 
-insert into zelko.schema_version (version) values (2) on conflict do nothing;
+insert into patiom.schema_version (version) values (2) on conflict do nothing;

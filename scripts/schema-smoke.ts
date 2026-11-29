@@ -51,8 +51,8 @@ async function asAnon<T>(fn: () => Promise<T>): Promise<T> {
 
 try {
   // Clean any prior test data.
-  await client.query("delete from zelko.clients where user_id = $1", [TEST_USER]);
-  await client.query("delete from zelko.clients where user_id = $1", [OTHER_USER]);
+  await client.query("delete from patiom.clients where user_id = $1", [TEST_USER]);
+  await client.query("delete from patiom.clients where user_id = $1", [OTHER_USER]);
   await client.query("delete from auth.users where id = $1", [TEST_USER]);
   await client.query("delete from auth.users where id = $1", [OTHER_USER]);
 
@@ -67,7 +67,7 @@ try {
 
   const created = await asUser(TEST_USER, async () => {
     const result = await client.query(
-      "select client_id, client_secret from public.zelko_create_client($1, $2)",
+      "select client_id, client_secret from public.patiom_create_client($1, $2)",
       ["Schema smoke client", ["read:items", "read:orders"]],
     );
     return result.rows[0] as { client_id: string; client_secret: string };
@@ -77,7 +77,7 @@ try {
   console.log("✓ create_client");
 
   const verified = await asAnon(async () => {
-    const result = await client.query("select public.zelko_verify_client($1, $2) as result", [
+    const result = await client.query("select public.patiom_verify_client($1, $2) as result", [
       created.client_id,
       created.client_secret,
     ]);
@@ -92,7 +92,7 @@ try {
   console.log("✓ verify_client");
 
   const wrong = await asAnon(async () => {
-    const result = await client.query("select public.zelko_verify_client($1, $2) as result", [
+    const result = await client.query("select public.patiom_verify_client($1, $2) as result", [
       created.client_id,
       "wrong",
     ]);
@@ -102,20 +102,20 @@ try {
   console.log("✓ wrong secret rejected");
 
   const ownerList = await asUser(TEST_USER, async () => {
-    const result = await client.query("select id from public.zelko_list_clients()");
+    const result = await client.query("select id from public.patiom_list_clients()");
     return result.rows as Array<{ id: string }>;
   });
   assert(ownerList.some((row) => row.id === created.client_id), "owner can list");
 
   const otherList = await asUser(OTHER_USER, async () => {
-    const result = await client.query("select id from public.zelko_list_clients()");
+    const result = await client.query("select id from public.patiom_list_clients()");
     return result.rows as Array<{ id: string }>;
   });
   assert(otherList.length === 0, "other user cannot list");
   console.log("✓ list isolation");
 
   const rotated = await asUser(TEST_USER, async () => {
-    const result = await client.query("select client_id, client_secret from public.zelko_rotate_client($1)", [
+    const result = await client.query("select client_id, client_secret from public.patiom_rotate_client($1)", [
       created.client_id,
     ]);
     return result.rows[0] as { client_id: string; client_secret: string } | undefined;
@@ -123,7 +123,7 @@ try {
   assert(rotated?.client_secret, "rotate returns a new secret");
 
   const oldSecret = await asAnon(async () => {
-    const result = await client.query("select public.zelko_verify_client($1, $2) as result", [
+    const result = await client.query("select public.patiom_verify_client($1, $2) as result", [
       created.client_id,
       created.client_secret,
     ]);
@@ -132,7 +132,7 @@ try {
   assert(oldSecret === null, "old secret rejected after rotate");
 
   const newSecret = await asAnon(async () => {
-    const result = await client.query("select public.zelko_verify_client($1, $2) as result", [
+    const result = await client.query("select public.patiom_verify_client($1, $2) as result", [
       created.client_id,
       rotated.client_secret,
     ]);
@@ -142,7 +142,7 @@ try {
   console.log("✓ rotate_client");
 
   const revoked = await asUser(TEST_USER, async () => {
-    const result = await client.query("select public.zelko_revoke_client($1) as revoked", [
+    const result = await client.query("select public.patiom_revoke_client($1) as revoked", [
       created.client_id,
     ]);
     return result.rows[0].revoked as boolean;
@@ -150,7 +150,7 @@ try {
   assert(revoked === true, "revoke returns true");
 
   const afterRevoke = await asAnon(async () => {
-    const result = await client.query("select public.zelko_verify_client($1, $2) as result", [
+    const result = await client.query("select public.patiom_verify_client($1, $2) as result", [
       created.client_id,
       rotated.client_secret,
     ]);
@@ -162,7 +162,7 @@ try {
   // Dashboard owners are Patiom platform account ids, not auth.users rows.
   const platformClient = await asUser(PLATFORM_OWNER, async () => {
     const result = await client.query(
-      "select client_id, client_secret from public.zelko_create_client($1, $2, $3)",
+      "select client_id, client_secret from public.patiom_create_client($1, $2, $3)",
       ["Dashboard owner client", ["read:items"], "owner@example.com"],
     );
     return result.rows[0] as { client_id: string; client_secret: string };
@@ -170,7 +170,7 @@ try {
   assert(platformClient.client_id.startsWith("cli_"), "platform owner client created");
 
   const platformList = await asUser(PLATFORM_OWNER, async () => {
-    const result = await client.query("select id from public.zelko_list_clients()");
+    const result = await client.query("select id from public.patiom_list_clients()");
     return result.rows as Array<{ id: string }>;
   });
   assert(
@@ -179,7 +179,7 @@ try {
   );
 
   const platformVerified = await asAnon(async () => {
-    const result = await client.query("select public.zelko_verify_client($1, $2) as result", [
+    const result = await client.query("select public.patiom_verify_client($1, $2) as result", [
       platformClient.client_id,
       platformClient.client_secret,
     ]);
@@ -189,9 +189,9 @@ try {
   assert(platformVerified?.email === "owner@example.com", "customer email is stored");
   console.log("✓ platform owner without auth.users");
 
-  await client.query("delete from zelko.clients where user_id = $1", [TEST_USER]);
-  await client.query("delete from zelko.clients where user_id = $1", [OTHER_USER]);
-  await client.query("delete from zelko.clients where user_id = $1", [PLATFORM_OWNER]);
+  await client.query("delete from patiom.clients where user_id = $1", [TEST_USER]);
+  await client.query("delete from patiom.clients where user_id = $1", [OTHER_USER]);
+  await client.query("delete from patiom.clients where user_id = $1", [PLATFORM_OWNER]);
   await client.query("delete from auth.users where id = $1", [TEST_USER]);
   await client.query("delete from auth.users where id = $1", [OTHER_USER]);
   console.log("\nSchema smoke test passed.");

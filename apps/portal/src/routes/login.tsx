@@ -94,7 +94,7 @@ function LoginPage() {
                   </ScopeRow>
                   <ScopeRow scope="Database" access="write">
                     Install the open-source{" "}
-                    <span className="font-mono text-[11px] text-foreground/75">zelko</span>{" "}
+                    <span className="font-mono text-[11px] text-foreground/75">patiom</span>{" "}
                     schema once and call its functions when you create, rotate, or
                     revoke a client. Its SQL only targets that schema; it does not
                     copy or export application tables.
