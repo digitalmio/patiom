@@ -138,7 +138,7 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
 pnpm seed
 
 # production KV
-pnpm exec wrangler kv key put --binding PROJECTS \\
+pnpm --filter @patiom/api exec wrangler kv key put --binding PROJECTS \\
   "project:<ref>" \\
   '{"ref":"<ref>","supabaseUrl":"https://<ref>.supabase.co","publishableKey":"sb_publishable_...","issuerBase":"patiom.run","status":"ready","createdAt":"..."}' \\
   --remote`}
