@@ -1,0 +1,96 @@
+# Architecture
+
+## Planes
+
+**Issuer / API (Cloudflare Workers, Hono)**
+
+- `api.patiom.dev` — admin API for the app's control panel.
+- `<ref>.patiom.dev` — per-project OIDC issuer.
+  - `/.well-known/openid-configuration`
+  - `/.well-known/jwks.json`
+  - `/oauth/token` (`client_credentials`)
+- `SIGNING_KEY_JWK` is an ES256 private key in a Worker secret.
+- Control-plane store: KV in production, JSON locally. Holds project records,
+  owner/project metadata, and (later) billing/session state.
+- No Postgres connection from the Worker.
+
+**Data plane (customer's Supabase project)**
+
+- `zelko` schema: clients, settings, audit, schema version.
+- Security-definer RPCs:
+  - `create_client(name, scopes)` — `auth.uid()`
+  - `list_clients()`
+  - `revoke_client(id)`
+  - `rotate_client(id)`
+  - `verify_client(id, secret)` — `anon`-callable
+- All API operations go through PostgREST over HTTPS with either the user's
+  Supabase JWT (admin operations) or the project's publishable key (token
+  verification).
+- No service-role key in Patiom. No direct DB connection.
+
+## Flows
+
+### Owner onboarding (planned dashboard)
+
+1. Continue with Supabase (Management API OAuth).
+2. `GET /v1/profile`, `GET /v1/projects`.
+3. Install `zelko` schema via Management API SQL.
+4. Add `https://<ref>.patiom.dev` via Management API third-party auth.
+5. Fetch the publishable key.
+6. Register the project in Patiom's control plane.
+
+Today this is available as `pnpm onboard` with a scoped PAT; the OAuth version
+uses the same Management API calls.
+
+### End-user client creation
+
+1. The app's control panel calls `POST /v1/clients` with the signed-in user's
+   Supabase access token.
+2. Patiom decodes `iss`, resolves `<ref>`, checks the project is `ready`.
+3. Patiom verifies the JWT against the project JWKS.
+4. Patiom calls Supabase `RPC zelko.create_client` with the same user JWT and
+   the project's publishable key.
+5. Supabase RLS/`auth.uid()` binds the client to that user.
+6. Patiom returns the client secret once.
+
+### Machine token
+
+1. Client calls `POST https://<ref>.patiom.dev/oauth/token` with client
+   credentials.
+2. Patiom calls Supabase `RPC zelko.verify_client` with the publishable key.
+3. The RPC returns `{ user_id, email, scopes }` or null.
+4. Patiom mints a 15-minute ES256 JWT:
+   - `iss` = issuer host
+   - `aud` = `authenticated`
+   - `sub` = Supabase user UUID
+   - `role` = `authenticated`
+   - `tenant_id` = project ref
+   - `client_id`, `credential_type`, `scopes`, `scope`, `email`
+5. Client calls Supabase directly with `apikey` + `Authorization: Bearer`.
+6. Supabase verifies via JWKS and RLS applies.
+
+## Why this shape
+
+- **No proxy**: Supabase already verifies JWTs; adding a proxy adds latency,
+  availability risk, and a place to leak data.
+- **No direct DB**: Workers + poolers + per-tenant credentials are an
+  operational tax. PostgREST is the API.
+- **Data plane in the customer's project**: residency, no key material in
+  Patiom, customer ownership, easy audit.
+- **M2M only**: Supabase already has user-delegated OAuth 2.1/MCP. The missing
+  piece is `client_credentials`, per-customer keys, and custom scopes.
+- **Short-lived JWTs**: Supabase caches JWKS and has no token denylist. Long
+  lived JWTs cannot be revoked per credential.
+
+## Known trade-offs
+
+- `verify_client` is exposed to `anon`; the client secret is the credential.
+  Rate-limit the token endpoint. Hardening: per-tenant shared secret or an Edge
+  Function in front of the RPC.
+- Management API SQL is experimental and rate-limited; it is setup-only.
+- Supabase JWKS cache means key rotation has a propagation delay (up to ~30
+  minutes). Token TTL is 15 minutes.
+- `sub` must be a UUID for `auth.uid()`. Use `auth.jwt()->>'sub'` otherwise.
+- No per-API-call analytics without a proxy. Stats are token issuance only.
+- The customer has root on the `zelko` schema. Legal ownership needs contracts
+  or encrypted replication.

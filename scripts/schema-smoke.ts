@@ -1,0 +1,168 @@
+import { config } from "dotenv";
+import { createDbClient } from "./db";
+
+config({ path: ".env.local" });
+
+const connectionString = process.env.SUPABASE_DB_URL;
+if (!connectionString) {
+  console.error("SUPABASE_DB_URL is missing in .env.local");
+  process.exit(1);
+}
+
+const TEST_USER = "11111111-1111-4111-8111-111111111111";
+const OTHER_USER = "22222222-2222-4222-8222-222222222222";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(`Assertion failed: ${message}`);
+}
+
+const client = createDbClient(connectionString);
+await client.connect();
+
+async function asUser<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  await client.query("begin");
+  try {
+    await client.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ sub: userId, role: "authenticated" }),
+    ]);
+    await client.query("set local role authenticated");
+    const result = await fn();
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  }
+}
+
+async function asAnon<T>(fn: () => Promise<T>): Promise<T> {
+  await client.query("begin");
+  try {
+    await client.query("set local role anon");
+    const result = await fn();
+    await client.query("rollback");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  }
+}
+
+try {
+  // Clean any prior test data.
+  await client.query("delete from zelko.clients where user_id = $1", [TEST_USER]);
+  await client.query("delete from zelko.clients where user_id = $1", [OTHER_USER]);
+  await client.query("delete from auth.users where id = $1", [TEST_USER]);
+  await client.query("delete from auth.users where id = $1", [OTHER_USER]);
+
+  await client.query(
+    `insert into auth.users
+      (instance_id, id, aud, role, email, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data)
+     values
+      (null, $1, 'authenticated', 'authenticated', 'test@patiom.local', now(), now(), now(),
+       '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb)`,
+    [TEST_USER],
+  );
+
+  const created = await asUser(TEST_USER, async () => {
+    const result = await client.query(
+      "select client_id, client_secret from zelko.create_client($1, $2)",
+      ["Schema smoke client", ["read:items", "read:orders"]],
+    );
+    return result.rows[0] as { client_id: string; client_secret: string };
+  });
+  assert(created.client_id.startsWith("cli_"), "client id prefix");
+  assert(created.client_secret.startsWith("zcs_"), "client secret prefix");
+  console.log("✓ create_client");
+
+  const verified = await asAnon(async () => {
+    const result = await client.query("select zelko.verify_client($1, $2) as result", [
+      created.client_id,
+      created.client_secret,
+    ]);
+    return result.rows[0].result as {
+      user_id: string;
+      email: string;
+      scopes: string[];
+    } | null;
+  });
+  assert(verified?.user_id === TEST_USER, "verify returns user");
+  assert(verified?.scopes.includes("read:items"), "verify returns scopes");
+  console.log("✓ verify_client");
+
+  const wrong = await asAnon(async () => {
+    const result = await client.query("select zelko.verify_client($1, $2) as result", [
+      created.client_id,
+      "wrong",
+    ]);
+    return result.rows[0].result as unknown;
+  });
+  assert(wrong === null, "wrong secret rejected");
+  console.log("✓ wrong secret rejected");
+
+  const ownerList = await asUser(TEST_USER, async () => {
+    const result = await client.query("select id from zelko.list_clients()");
+    return result.rows as Array<{ id: string }>;
+  });
+  assert(ownerList.some((row) => row.id === created.client_id), "owner can list");
+
+  const otherList = await asUser(OTHER_USER, async () => {
+    const result = await client.query("select id from zelko.list_clients()");
+    return result.rows as Array<{ id: string }>;
+  });
+  assert(otherList.length === 0, "other user cannot list");
+  console.log("✓ list isolation");
+
+  const rotated = await asUser(TEST_USER, async () => {
+    const result = await client.query("select client_id, client_secret from zelko.rotate_client($1)", [
+      created.client_id,
+    ]);
+    return result.rows[0] as { client_id: string; client_secret: string } | undefined;
+  });
+  assert(rotated?.client_secret, "rotate returns a new secret");
+
+  const oldSecret = await asAnon(async () => {
+    const result = await client.query("select zelko.verify_client($1, $2) as result", [
+      created.client_id,
+      created.client_secret,
+    ]);
+    return result.rows[0].result as unknown;
+  });
+  assert(oldSecret === null, "old secret rejected after rotate");
+
+  const newSecret = await asAnon(async () => {
+    const result = await client.query("select zelko.verify_client($1, $2) as result", [
+      created.client_id,
+      rotated.client_secret,
+    ]);
+    return result.rows[0].result as unknown;
+  });
+  assert(newSecret !== null, "new secret works after rotate");
+  console.log("✓ rotate_client");
+
+  const revoked = await asUser(TEST_USER, async () => {
+    const result = await client.query("select zelko.revoke_client($1) as revoked", [
+      created.client_id,
+    ]);
+    return result.rows[0].revoked as boolean;
+  });
+  assert(revoked === true, "revoke returns true");
+
+  const afterRevoke = await asAnon(async () => {
+    const result = await client.query("select zelko.verify_client($1, $2) as result", [
+      created.client_id,
+      rotated.client_secret,
+    ]);
+    return result.rows[0].result as unknown;
+  });
+  assert(afterRevoke === null, "revoked client rejected");
+  console.log("✓ revoke_client");
+
+  await client.query("delete from zelko.clients where user_id = $1", [TEST_USER]);
+  await client.query("delete from zelko.clients where user_id = $1", [OTHER_USER]);
+  await client.query("delete from auth.users where id = $1", [TEST_USER]);
+  await client.query("delete from auth.users where id = $1", [OTHER_USER]);
+  console.log("\nSchema smoke test passed.");
+} finally {
+  await client.end();
+}
