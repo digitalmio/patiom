@@ -18,7 +18,15 @@ export function AppShell({
           <Link to="/" aria-label="Patiom" className="flex shrink-0 items-center">
             <Logo className="h-6 w-auto text-foreground" />
           </Link>
-          <AccountMenu session={session} />
+          <div className="flex items-center gap-1.5">
+            <a
+              href="/docs"
+              className="hidden rounded-full px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground sm:block"
+            >
+              Docs
+            </a>
+            <AccountMenu session={session} />
+          </div>
         </div>
       </header>
 

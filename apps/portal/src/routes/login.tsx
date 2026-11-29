@@ -88,8 +88,9 @@ function LoginPage() {
                 </summary>
                 <div className="space-y-3 border-t px-3 py-3 text-xs leading-relaxed text-muted-foreground">
                   <ScopeRow scope="Projects" access="read">
-                    List your Supabase projects so you can pick one. Patiom does not
-                    create, delete, or change projects.
+                    List your Supabase projects so you can pick one. Patiom only calls
+                    GET /v1/projects; it does not create, delete, or change projects. If
+                    the consent screen shows read+write, the write half is unused.
                   </ScopeRow>
                   <ScopeRow scope="Database" access="write">
                     Install the open-source{" "}
@@ -105,7 +106,7 @@ function LoginPage() {
                   <ScopeRow scope="Secrets" access="optional read">
                     Read the project&apos;s publishable key. If you don&apos;t grant it,
                     Patiom asks you to paste the key during setup. It only reads the
-                    publishable entry; secret keys stay masked and are never stored.
+                    publishable entry; secret keys are never stored or used.
                   </ScopeRow>
                   <p className="border-t pt-2.5">
                     We never ask for your database password, service-role key, or user
@@ -119,6 +120,13 @@ function LoginPage() {
                     Full permission notes
                     <ArrowRight className="size-3" />
                   </Link>
+                  <span className="mx-2 text-border">·</span>
+                  <a
+                    href="/docs"
+                    className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
+                  >
+                    Read the docs
+                  </a>
                 </div>
               </details>
             </div>

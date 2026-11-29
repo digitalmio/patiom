@@ -10,10 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PermissionsRouteImport } from './routes/permissions'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as DocsIndexRouteImport } from './routes/docs/index'
+import { Route as DocsApiRouteImport } from './routes/docs/api'
+import { Route as DocsClientsRouteImport } from './routes/docs/clients'
+import { Route as DocsConnectRouteImport } from './routes/docs/connect'
+import { Route as DocsSecurityRouteImport } from './routes/docs/security'
+import { Route as DocsSelfHostingRouteImport } from './routes/docs/self-hosting'
+import { Route as DocsSupabaseRouteImport } from './routes/docs/supabase'
+import { Route as DocsTokensRouteImport } from './routes/docs/tokens'
+import { Route as DocsTroubleshootingRouteImport } from './routes/docs/troubleshooting'
 import { Route as ProjectsRefRouteImport } from './routes/projects/$ref'
 import { Route as ApiAuthSignoutRouteImport } from './routes/api/auth/signout'
 import { Route as ApiAuthStartRouteImport } from './routes/api/auth/start'
@@ -25,6 +35,11 @@ import { Route as ProjectsRefIntegrationRouteImport } from './routes/projects/$r
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -46,6 +61,51 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsApiRoute = DocsApiRouteImport.update({
+  id: '/api',
+  path: '/api',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsClientsRoute = DocsClientsRouteImport.update({
+  id: '/clients',
+  path: '/clients',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsConnectRoute = DocsConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsSecurityRoute = DocsSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsSelfHostingRoute = DocsSelfHostingRouteImport.update({
+  id: '/self-hosting',
+  path: '/self-hosting',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsSupabaseRoute = DocsSupabaseRouteImport.update({
+  id: '/supabase',
+  path: '/supabase',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsTokensRoute = DocsTokensRouteImport.update({
+  id: '/tokens',
+  path: '/tokens',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsTroubleshootingRoute = DocsTroubleshootingRouteImport.update({
+  id: '/troubleshooting',
+  path: '/troubleshooting',
+  getParentRoute: () => DocsRoute,
 } as any)
 const ProjectsRefRoute = ProjectsRefRouteImport.update({
   id: '/projects/$ref',
@@ -85,11 +145,21 @@ const ProjectsRefIntegrationRoute = ProjectsRefIntegrationRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRouteWithChildren
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/permissions': typeof PermissionsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/docs/api': typeof DocsApiRoute
+  '/docs/clients': typeof DocsClientsRoute
+  '/docs/connect': typeof DocsConnectRoute
+  '/docs/security': typeof DocsSecurityRoute
+  '/docs/self-hosting': typeof DocsSelfHostingRoute
+  '/docs/supabase': typeof DocsSupabaseRoute
+  '/docs/tokens': typeof DocsTokensRoute
+  '/docs/troubleshooting': typeof DocsTroubleshootingRoute
   '/projects/$ref': typeof ProjectsRefRouteWithChildren
+  '/docs/': typeof DocsIndexRoute
   '/api/auth/signout': typeof ApiAuthSignoutRoute
   '/api/auth/start': typeof ApiAuthStartRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
@@ -103,6 +173,15 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/permissions': typeof PermissionsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/docs/api': typeof DocsApiRoute
+  '/docs/clients': typeof DocsClientsRoute
+  '/docs/connect': typeof DocsConnectRoute
+  '/docs/security': typeof DocsSecurityRoute
+  '/docs/self-hosting': typeof DocsSelfHostingRoute
+  '/docs/supabase': typeof DocsSupabaseRoute
+  '/docs/tokens': typeof DocsTokensRoute
+  '/docs/troubleshooting': typeof DocsTroubleshootingRoute
+  '/docs': typeof DocsIndexRoute
   '/api/auth/signout': typeof ApiAuthSignoutRoute
   '/api/auth/start': typeof ApiAuthStartRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
@@ -113,11 +192,21 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/docs': typeof DocsRouteWithChildren
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/permissions': typeof PermissionsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/docs/api': typeof DocsApiRoute
+  '/docs/clients': typeof DocsClientsRoute
+  '/docs/connect': typeof DocsConnectRoute
+  '/docs/security': typeof DocsSecurityRoute
+  '/docs/self-hosting': typeof DocsSelfHostingRoute
+  '/docs/supabase': typeof DocsSupabaseRoute
+  '/docs/tokens': typeof DocsTokensRoute
+  '/docs/troubleshooting': typeof DocsTroubleshootingRoute
   '/projects/$ref': typeof ProjectsRefRouteWithChildren
+  '/docs/': typeof DocsIndexRoute
   '/api/auth/signout': typeof ApiAuthSignoutRoute
   '/api/auth/start': typeof ApiAuthStartRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
@@ -129,11 +218,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/docs'
     | '/login'
     | '/onboarding'
     | '/permissions'
     | '/auth/callback'
+    | '/docs/api'
+    | '/docs/clients'
+    | '/docs/connect'
+    | '/docs/security'
+    | '/docs/self-hosting'
+    | '/docs/supabase'
+    | '/docs/tokens'
+    | '/docs/troubleshooting'
     | '/projects/$ref'
+    | '/docs/'
     | '/api/auth/signout'
     | '/api/auth/start'
     | '/projects/$ref/billing'
@@ -147,6 +246,15 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/permissions'
     | '/auth/callback'
+    | '/docs/api'
+    | '/docs/clients'
+    | '/docs/connect'
+    | '/docs/security'
+    | '/docs/self-hosting'
+    | '/docs/supabase'
+    | '/docs/tokens'
+    | '/docs/troubleshooting'
+    | '/docs'
     | '/api/auth/signout'
     | '/api/auth/start'
     | '/projects/$ref/billing'
@@ -156,11 +264,21 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/docs'
     | '/login'
     | '/onboarding'
     | '/permissions'
     | '/auth/callback'
+    | '/docs/api'
+    | '/docs/clients'
+    | '/docs/connect'
+    | '/docs/security'
+    | '/docs/self-hosting'
+    | '/docs/supabase'
+    | '/docs/tokens'
+    | '/docs/troubleshooting'
     | '/projects/$ref'
+    | '/docs/'
     | '/api/auth/signout'
     | '/api/auth/start'
     | '/projects/$ref/billing'
@@ -171,6 +289,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DocsRoute: typeof DocsRouteWithChildren
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   PermissionsRoute: typeof PermissionsRoute
@@ -187,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -216,6 +342,69 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/docs/': {
+      id: '/docs/'
+      path: '/'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/api': {
+      id: '/docs/api'
+      path: '/api'
+      fullPath: '/docs/api'
+      preLoaderRoute: typeof DocsApiRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/clients': {
+      id: '/docs/clients'
+      path: '/clients'
+      fullPath: '/docs/clients'
+      preLoaderRoute: typeof DocsClientsRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/connect': {
+      id: '/docs/connect'
+      path: '/connect'
+      fullPath: '/docs/connect'
+      preLoaderRoute: typeof DocsConnectRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/security': {
+      id: '/docs/security'
+      path: '/security'
+      fullPath: '/docs/security'
+      preLoaderRoute: typeof DocsSecurityRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/self-hosting': {
+      id: '/docs/self-hosting'
+      path: '/self-hosting'
+      fullPath: '/docs/self-hosting'
+      preLoaderRoute: typeof DocsSelfHostingRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/supabase': {
+      id: '/docs/supabase'
+      path: '/supabase'
+      fullPath: '/docs/supabase'
+      preLoaderRoute: typeof DocsSupabaseRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/tokens': {
+      id: '/docs/tokens'
+      path: '/tokens'
+      fullPath: '/docs/tokens'
+      preLoaderRoute: typeof DocsTokensRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/troubleshooting': {
+      id: '/docs/troubleshooting'
+      path: '/troubleshooting'
+      fullPath: '/docs/troubleshooting'
+      preLoaderRoute: typeof DocsTroubleshootingRouteImport
+      parentRoute: typeof DocsRoute
     }
     '/projects/$ref': {
       id: '/projects/$ref'
@@ -269,6 +458,32 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface DocsRouteChildren {
+  DocsApiRoute: typeof DocsApiRoute
+  DocsClientsRoute: typeof DocsClientsRoute
+  DocsConnectRoute: typeof DocsConnectRoute
+  DocsSecurityRoute: typeof DocsSecurityRoute
+  DocsSelfHostingRoute: typeof DocsSelfHostingRoute
+  DocsSupabaseRoute: typeof DocsSupabaseRoute
+  DocsTokensRoute: typeof DocsTokensRoute
+  DocsTroubleshootingRoute: typeof DocsTroubleshootingRoute
+  DocsIndexRoute: typeof DocsIndexRoute
+}
+
+const DocsRouteChildren: DocsRouteChildren = {
+  DocsApiRoute: DocsApiRoute,
+  DocsClientsRoute: DocsClientsRoute,
+  DocsConnectRoute: DocsConnectRoute,
+  DocsSecurityRoute: DocsSecurityRoute,
+  DocsSelfHostingRoute: DocsSelfHostingRoute,
+  DocsSupabaseRoute: DocsSupabaseRoute,
+  DocsTokensRoute: DocsTokensRoute,
+  DocsTroubleshootingRoute: DocsTroubleshootingRoute,
+  DocsIndexRoute: DocsIndexRoute,
+}
+
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
+
 interface ProjectsRefRouteChildren {
   ProjectsRefBillingRoute: typeof ProjectsRefBillingRoute
   ProjectsRefClientsRoute: typeof ProjectsRefClientsRoute
@@ -289,6 +504,7 @@ const ProjectsRefRouteWithChildren = ProjectsRefRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DocsRoute: DocsRouteWithChildren,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   PermissionsRoute: PermissionsRoute,

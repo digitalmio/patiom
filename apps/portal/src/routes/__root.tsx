@@ -1,17 +1,28 @@
 import { HeadContent, Outlet, Scripts, createRootRoute, redirect } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getSession } from "../server/auth";
+import { getRequestHostname, getSession } from "../server/auth";
 import appCss from "../styles.css?url";
 
 const PUBLIC_PATHS = new Set(["/login", "/permissions", "/auth/callback"]);
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.has(pathname) || pathname.startsWith("/api/");
+  return (
+    PUBLIC_PATHS.has(pathname) ||
+    pathname.startsWith("/api/") ||
+    pathname === "/docs" ||
+    pathname.startsWith("/docs/")
+  );
 }
 
 export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
+    if (location.pathname === "/") {
+      const host = await getRequestHostname();
+      if (host === "patiom.dev" || host === "www.patiom.dev") {
+        throw redirect({ to: "/docs" });
+      }
+    }
     if (isPublicPath(location.pathname)) return { session: null };
     const session = await getSession();
     if (!session) throw redirect({ to: "/login", search: { error: undefined } });

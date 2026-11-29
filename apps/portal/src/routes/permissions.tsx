@@ -13,7 +13,7 @@ const scopes = [
     scope: "Projects",
     access: "read",
     title: "See which projects you can connect",
-    body: "Patiom lists your Supabase projects and their metadata so you can pick one. It does not create, delete, pause, or change projects.",
+    body: "Patiom only calls GET /v1/projects to list your projects and their metadata. It does not create, delete, pause, or change projects. If Supabase still shows Projects read+write, the OAuth app has the write half enabled; Patiom never uses it.",
   },
   {
     icon: Fingerprint,
@@ -35,7 +35,7 @@ const scopes = [
     scope: "Secrets",
     access: "optional read",
     title: "Read the publishable key",
-    body: "If granted, Patiom reads the publishable key automatically. If not, you paste it during setup. The publishable key is designed to be public. Patiom only reads the publishable entry; secret keys stay masked and are never stored.",
+    body: "If granted, Patiom reads the publishable key automatically. If not, you paste it during setup. The publishable key is designed to be public. Patiom only reads the publishable entry; secret keys are never stored or used.",
   },
 ];
 
@@ -189,6 +189,12 @@ secrets:read   # optional`}</pre>
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
             OAuth 2.0 · authorization code + PKCE
           </span>
+          <a
+            href="/docs"
+            className="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Read the docs
+          </a>
         </div>
       </main>
     </div>

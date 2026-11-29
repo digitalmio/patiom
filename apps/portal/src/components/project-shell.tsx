@@ -290,7 +290,13 @@ export function ProjectShell({
         </Link>
         <span className="hidden h-4 w-px bg-border sm:block" />
         <span className="hidden truncate text-sm text-muted-foreground sm:block">{section}</span>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
+            <a href="/docs" aria-label="Documentation">
+              <BookOpen />
+              <span className="hidden sm:inline">Docs</span>
+            </a>
+          </Button>
           <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
             <Link to="/onboarding" aria-label="All projects">
               <ListChecks />

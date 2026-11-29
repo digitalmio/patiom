@@ -26,6 +26,14 @@
     {
       "pattern": "app.patiom.dev",
       "custom_domain": true
+    },
+    {
+      "pattern": "patiom.dev",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.patiom.dev",
+      "custom_domain": true
     }
   ]
 }

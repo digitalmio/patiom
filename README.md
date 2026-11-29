@@ -2,6 +2,10 @@
 
 M2M client credentials for Supabase apps.
 
+- **Docs:** https://patiom.dev/docs
+- **Dashboard:** https://app.patiom.dev
+- **API:** https://api.patiom.run
+
 Patiom issues short-lived ES256 JWTs that Supabase trusts through
 [Third-Party Auth](https://supabase.com/docs/guides/auth/third-party/overview).
 The data plane lives in the customer's Supabase project; Patiom never opens a
@@ -49,6 +53,8 @@ Implemented and locally verified:
   Supabase user JWT
 - **Owner dashboard** at `https://app.patiom.dev`: Supabase Management API OAuth,
   project onboarding, client CRUD, integration snippets, billing placeholder
+- **Public documentation** at `https://patiom.dev/docs`: getting started, token
+  endpoint, RLS, API reference, security, self-hosting, troubleshooting
 - **Zero-touch `.run` onboarding**: wildcard DNS + route, no per-project custom
   domains
 - Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config

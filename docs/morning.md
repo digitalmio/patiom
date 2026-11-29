@@ -125,11 +125,14 @@ Expected first run:
 4. Integration shows the issuer, JWKS, RLS example, and token/REST curls.
 
 If you see a 403, update the OAuth app scopes (Projects read, Database write,
-Auth write, Secrets read), then sign out and re-authorize. If the clients page
-fails while the rest of the app works, `database:write` is missing.
+Auth write; Secrets read optional), then sign out and re-authorize. If the
+clients page fails while the rest of the app works, `database:write` is missing.
 
 The dashboard uses the Management API for owner actions. Client rows, hashes,
 and secrets still live only in the customer project.
+
+Public docs are at `https://patiom.dev/docs` (also `/docs` on the dashboard).
+They cover the token endpoint, RLS, API reference, security, and self-hosting.
 
 ## Optional: automate onboarding with a PAT
 

@@ -151,7 +151,12 @@ export async function handleOAuthCallback(request: Request): Promise<Response> {
   }
 
   const user = await fetchProfile(tokens.access_token);
-  if (!user) return loginError(request, "Could not read your Supabase profile. Try again.");
+  if (!user) {
+    return loginError(
+      request,
+      "Could not identify your Supabase organization. Make sure the selected organization has at least one project, then try again.",
+    );
+  }
 
   const id = await createSession({
     user,

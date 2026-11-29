@@ -23,7 +23,7 @@ export interface ProjectInfo {
 }
 
 export interface PatiomOptions {
-  /** Defaults to https://api.patiom.dev */
+  /** Defaults to https://api.patiom.run */
   baseUrl?: string;
   /**
    * The signed-in Supabase user's access token. Call this from your backend
@@ -53,7 +53,7 @@ export interface PatiomClient {
 }
 
 export function createPatiomClient(options: PatiomOptions): PatiomClient {
-  const baseUrl = (options.baseUrl ?? "https://api.patiom.dev").replace(/\/$/, "");
+  const baseUrl = (options.baseUrl ?? "https://api.patiom.run").replace(/\/$/, "");
   const fetcher = options.fetch ?? fetch;
 
   async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

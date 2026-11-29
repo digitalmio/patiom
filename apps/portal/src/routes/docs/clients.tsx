@@ -1,0 +1,151 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { CodeBlock } from "@/components/docs/code-block";
+import { DocNote } from "@/components/docs/doc-note";
+import { DocPage } from "@/components/docs/doc-page";
+
+export const Route = createFileRoute("/docs/clients")({
+  head: () => ({
+    meta: [
+      { title: "API clients · Patiom docs" },
+      {
+        name: "description",
+        content: "Create, rotate, and revoke machine credentials.",
+      },
+    ],
+  }),
+  component: ClientsPage,
+});
+
+function ClientsPage() {
+  return (
+    <DocPage
+      eyebrow="Use"
+      title="API clients"
+      description="A client is one machine identity: a client id, a secret, and a set of scopes. Create one per customer or service."
+    >
+      <h2>Create a client</h2>
+      <p>
+        In the dashboard: open your project → <strong>API clients</strong> →{" "}
+        <strong>New client</strong>. Give it a name, the scopes it may request, and
+        optionally the customer&apos;s email. The secret is shown once and stored hashed in
+        your Supabase database.
+      </p>
+      <p>
+        Scopes are free-form tokens such as <code>read:items</code> or{" "}
+        <code>write:orders</code>. They are not enforced by Patiom beyond the subset rule;
+        your RLS policies decide what each scope can do. A client can have up to 50 scopes,
+        each up to 100 characters.
+      </p>
+
+      <DocNote title="Store the secret now" variant="warning">
+        Patiom never stores the plaintext secret and cannot show it again. Put it in the
+        customer&apos;s secret manager immediately. If it is lost, rotate the client.
+      </DocNote>
+
+      <h2>Admin API</h2>
+      <p>
+        If your app has its own control panel, it can create clients on behalf of the
+        signed-in Supabase user. Send that user&apos;s access token to{" "}
+        <code>https://api.patiom.run</code>. Never use a service-role key.
+      </p>
+      <CodeBlock
+        title="Create a client"
+        language="bash"
+        code={`curl https://api.patiom.run/v1/clients \\
+  -H "Authorization: Bearer $SUPABASE_USER_JWT" \\
+  -H "content-type: application/json" \\
+  -d '{"name":"Acme production","scopes":["read:items"]}'`}
+      />
+      <CodeBlock
+        title="Response"
+        language="json"
+        code={`{
+  "client_id": "cli_...",
+  "client_secret": "zcs_..."
+}`}
+      />
+      <p>
+        The admin API verifies the Supabase user JWT against the project&apos;s JWKS. The
+        client is owned by that project user, so each end-customer only sees their own
+        credentials.
+      </p>
+
+      <h3>TypeScript SDK</h3>
+      <p>
+        The SDK wraps the admin API and takes a function that returns the current user
+        token:
+      </p>
+      <CodeBlock
+        title="SDK"
+        language="ts"
+        code={`import { createPatiomClient } from "@patiom/sdk";
+
+const patiom = createPatiomClient({
+  baseUrl: "https://api.patiom.run",
+  getAccessToken: async () => {
+    const { data } = await supabase.auth.getSession();
+    return data.session!.access_token;
+  },
+});
+
+const client = await patiom.createClient({
+  name: "Acme production",
+  scopes: ["read:items"],
+});
+
+console.log(client.client_id, client.client_secret);`}
+      />
+
+      <h2>Ownership paths</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Created in</th>
+            <th>Owner</th>
+            <th>Use it for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Dashboard</td>
+            <td>Your Patiom organization</td>
+            <td>Your own machine integrations, one client per customer or service.</td>
+          </tr>
+          <tr>
+            <td>Admin API</td>
+            <td>The signed-in Supabase project user</td>
+            <td>
+              Apps that let each end-customer create and manage their own credentials.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Both paths use the same token endpoint and the same RPCs. A client created in one
+        path does not appear in the other, but both work with RLS.
+      </p>
+
+      <h2>Rotate and revoke</h2>
+      <p>
+        <strong>Rotate</strong> replaces the secret and returns the new one once. The old
+        secret stops working immediately. <strong>Revoke</strong> marks the client
+        inactive; new token requests fail. Tokens already issued keep working until they
+        expire (at most 15 minutes).
+      </p>
+      <CodeBlock
+        title="Rotate or revoke via the admin API"
+        language="bash"
+        code={`curl -X POST https://api.patiom.run/v1/clients/$CLIENT_ID/rotate \\
+  -H "Authorization: Bearer $SUPABASE_USER_JWT"
+
+curl -X DELETE https://api.patiom.run/v1/clients/$CLIENT_ID \\
+  -H "Authorization: Bearer $SUPABASE_USER_JWT"`}
+      />
+
+      <DocNote title="No long-lived tokens" variant="success">
+        A 15-minute TTL bounds the damage from a leaked token. Supabase caches JWKS and
+        has no per-token denylist, so revocation is enforced at the next token exchange.
+      </DocNote>
+    </DocPage>
+  );
+}

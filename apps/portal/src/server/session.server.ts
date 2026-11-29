@@ -149,39 +149,99 @@ export function decodeJwtPayload(token: string): Record<string, unknown> | null 
   }
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function uuidFromString(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const bytes = new Uint8Array(digest).slice(0, 16);
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x50;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /**
  * Supabase's /v1/profile endpoint rejects OAuth access tokens (it only accepts
- * personal access tokens). Every Management API response includes an
- * `X-Gotrue-Id` header, so use that as the stable platform account id.
+ * personal access tokens), and OAuth responses do not expose X-Gotrue-Id.
+ *
+ * The OAuth grant is scoped to one organization. We therefore use the org as
+ * the stable Patiom owner: take the organization_slug from /v1/projects and
+ * derive a deterministic UUID from it. Every member of that org gets the same
+ * owner id, which is the desired team behaviour.
  */
 export async function fetchProfile(accessToken: string): Promise<SessionUser | null> {
   const claims = decodeJwtPayload(accessToken);
-  let id: string | null = null;
+  console.log(
+    JSON.stringify({
+      event: "oauth_token_shape",
+      parts: accessToken.split(".").length,
+      claimKeys: claims ? Object.keys(claims) : null,
+      subType: typeof claims?.sub,
+    }),
+  );
 
-  for (const path of ["/v1/projects", "/v1/organizations"]) {
+  let id: string | null = null;
+  let email: string | null = typeof claims?.email === "string" ? claims.email : null;
+  let username: string | null = typeof claims?.username === "string" ? claims.username : null;
+  let source = "none";
+
+  if (typeof claims?.sub === "string" && UUID_RE.test(claims.sub)) {
+    id = claims.sub;
+    source = "token_sub";
+  }
+
+  if (!id) {
     try {
-      const response = await fetch(`https://api.supabase.com${path}`, {
+      const response = await fetch("https://api.supabase.com/v1/projects", {
         headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
       });
       const headerId = response.headers.get("x-gotrue-id");
       console.log(
         JSON.stringify({
           event: "oauth_identity_probe",
-          path,
+          path: "/v1/projects",
           status: response.status,
           gotrueId: Boolean(headerId),
         }),
       );
       if (headerId) {
         id = headerId;
-        break;
+        source = "header";
+      }
+
+      if (!id && response.ok) {
+        const projects = (await response.json().catch(() => [])) as Array<{
+          organization_slug?: string;
+          organization_id?: string;
+        }>;
+        const org = Array.isArray(projects)
+          ? (projects.find(
+              (project) =>
+                typeof project.organization_slug === "string" && project.organization_slug,
+            )?.organization_slug ??
+            projects.find(
+              (project) =>
+                typeof project.organization_id === "string" && project.organization_id,
+            )?.organization_id ??
+            null)
+          : null;
+        if (org) {
+          id = await uuidFromString(`patiom-org:${org}`);
+          username = username ?? org;
+          source = "organization";
+        }
       }
     } catch {
-      // Try the next endpoint.
+      // Fall through to the next strategy.
     }
   }
 
-  if (!id && typeof claims?.sub === "string") id = claims.sub;
+  if (!id && typeof claims?.sub === "string") {
+    id = await uuidFromString(`patiom-user:${claims.sub}`);
+    source = "token_sub_derived";
+  }
+
   if (!id) {
     // Last resort for personal access tokens (and if Supabase opens /profile
     // to OAuth tokens later).
@@ -202,14 +262,11 @@ export async function fetchProfile(accessToken: string): Promise<SessionUser | n
     } catch {
       // Fall through to null.
     }
-    return null;
   }
 
-  return {
-    id,
-    email: typeof claims?.email === "string" ? claims.email : null,
-    username: typeof claims?.username === "string" ? claims.username : null,
-  };
+  console.log(JSON.stringify({ event: "oauth_identity", source, hasId: Boolean(id) }));
+  if (!id) return null;
+  return { id, email, username };
 }
 
 /**
