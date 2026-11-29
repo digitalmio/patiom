@@ -51,7 +51,18 @@ pnpm exec wrangler secret put SIGNING_KEY_JWK
 pnpm exec wrangler deploy
 ```
 
-Check the issuer after deploy:
+Add the wildcard DNS record in Cloudflare (or `*.patiom.dev` will not resolve):
+
+```
+Type:   A
+Name:   *
+IPv4:   192.0.2.1
+Proxy:  Proxied (orange cloud)
+TTL:    Auto
+```
+
+This one wildcard covers both `<ref>.patiom.dev` and `api.patiom.dev`. Then
+check the issuer:
 
 ```sh
 pnpm issuer:check https://rtmsptglfwpozzozqthg.patiom.dev

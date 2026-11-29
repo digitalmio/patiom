@@ -1,24 +1,24 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "patiom-api",
-  "main": "src/worker.ts",
-  "compatibility_date": "2026-11-01",
-  "observability": {
-    "enabled": true
-  },
-  "vars": {
-    "BASE_DOMAIN": "patiom.dev"
-  },
-  "kv_namespaces": [
-    {
-      "binding": "PROJECTS",
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
-    }
-  ],
-  "routes": [
-    {
-      "pattern": "*.patiom.dev/*",
-      "zone_name": "patiom.dev"
-    }
-  ]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "patiom-api",
+	"main": "src/worker.ts",
+	"compatibility_date": "2026-11-01",
+	"observability": {
+		"enabled": true
+	},
+	"vars": {
+		"BASE_DOMAIN": "patiom.dev"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "PROJECTS",
+			"id": "dd2040bbf72448f091c924dc55d78faf"
+		}
+	],
+	"routes": [
+		{
+			"pattern": "*.patiom.dev/*",
+			"zone_name": "patiom.dev"
+		}
+	]
 }
