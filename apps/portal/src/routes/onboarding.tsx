@@ -131,14 +131,14 @@ function OnboardingPage() {
           </Button>
         </div>
 
-        <p className="eyebrow">Onboarding</p>
+        <p className="eyebrow">{connected.length > 0 ? "Projects" : "Onboarding"}</p>
         <h1 className="mt-3 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
-          Connect a Supabase project
+          {connected.length > 0 ? "Connect another project" : "Connect a Supabase project"}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Patiom installs one schema into your project, registers a custom OIDC issuer,
-          and connects the publishable key. Clients and secrets stay in your Supabase
-          database.
+          {connected.length > 0
+            ? "You already have a connected project. Add another Supabase project, or head back to your projects."
+            : "Patiom installs one schema into your project, registers a custom OIDC issuer, and connects the publishable key. Clients and secrets stay in your Supabase database."}
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
