@@ -146,6 +146,55 @@ describe("api", () => {
     expect(captured[0]?.headers.get("apikey")).toBe("pk_test");
   });
 
+  it("uses the project access token lifetime", async () => {
+    for (const ttl of [60, 1800, 3600]) {
+      const ttlApp = createApp({
+        ...deps,
+        store: new MemoryStore([{ ...PROJECT, accessTokenTtlSeconds: ttl }]),
+      });
+      const response = await ttlApp.request("http://demo.localhost/oauth/token", {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          authorization: `Basic ${btoa("cli_test:secret")}`,
+        },
+        body: "grant_type=client_credentials&scope=read%3Aitems",
+      });
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        access_token: string;
+        expires_in: number;
+      };
+      expect(body.expires_in).toBe(ttl);
+      const claims = await verifyJwtWithKeySet({
+        token: body.access_token,
+        publicJwks: deps.publicJwks,
+        issuer: "http://demo.localhost",
+        audience: "authenticated",
+      });
+      expect((claims.exp ?? 0) - (claims.iat ?? 0)).toBe(ttl);
+    }
+  });
+
+  it("falls back to 900 for an invalid project TTL", async () => {
+    for (const ttl of [59, 3601]) {
+      const ttlApp = createApp({
+        ...deps,
+        store: new MemoryStore([{ ...PROJECT, accessTokenTtlSeconds: ttl }]),
+      });
+      const response = await ttlApp.request("http://demo.localhost/oauth/token", {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          authorization: `Basic ${btoa("cli_test:secret")}`,
+        },
+        body: "grant_type=client_credentials&scope=read%3Aitems",
+      });
+      const body = (await response.json()) as { expires_in: number };
+      expect(body.expires_in).toBe(900);
+    }
+  });
+
   it("rejects a bad client secret", async () => {
     const response = await app.request("http://demo.localhost/oauth/token", {
       method: "POST",

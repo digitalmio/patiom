@@ -18,6 +18,7 @@ export interface ProjectInfo {
     ref: string;
     supabaseUrl: string;
     status: "ready" | "pending";
+    accessTokenTtlSeconds: number;
   };
   issuer: string;
   user: { sub: string; email: string | null };

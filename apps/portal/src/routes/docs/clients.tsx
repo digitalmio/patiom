@@ -130,7 +130,7 @@ console.log(client.client_id, client.client_secret);`}
         <strong>Rotate</strong> replaces the secret and returns the new one once. The old
         secret stops working immediately. <strong>Revoke</strong> marks the client
         inactive; new token requests fail. Tokens already issued keep working until they
-        expire (at most 15 minutes).
+        expire at the project's configured lifetime (default 15 minutes).
       </p>
       <CodeBlock
         title="Rotate or revoke via the admin API"
@@ -164,7 +164,7 @@ curl -X DELETE https://api.patiom.run/v1/clients/$CLIENT_ID \\
       </p>
 
       <DocNote title="No long-lived tokens" variant="success">
-        A 15-minute TTL bounds the damage from a leaked token. Supabase caches JWKS and
+        A short TTL bounds the damage from a leaked token. Supabase caches JWKS and
         has no per-token denylist, so revocation is enforced at the next token exchange.
       </DocNote>
     </DocPage>

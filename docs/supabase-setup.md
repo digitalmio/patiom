@@ -141,6 +141,9 @@ Response:
 }
 ```
 
+`expires_in` is 900 by default. It reflects the project's configured access
+token lifetime (60–3600 seconds).
+
 ## 6. Call Supabase
 
 ```bash

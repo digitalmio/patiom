@@ -38,7 +38,7 @@ function BillingPage() {
             </div>
             <div className="rounded-lg border bg-surface p-4">
               <p className="text-xs font-medium text-muted-foreground">Token TTL</p>
-              <p className="mt-2 text-lg font-medium">15 min</p>
+              <p className="mt-2 text-lg font-medium">15 min default</p>
               <p className="mt-1 text-xs text-muted-foreground">ES256, rotated on request</p>
             </div>
           </div>

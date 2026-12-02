@@ -35,6 +35,8 @@ export interface ProjectRecord {
   onboardedAt?: string;
   /** One-time migration from the pre-dashboard project owner. */
   legacyOwnerId?: string;
+  /** M2M access-token lifetime in seconds. Default 900. */
+  accessTokenTtlSeconds: number;
 }
 
 export interface ClientSummary {
@@ -45,6 +47,20 @@ export interface ClientSummary {
   lastUsedAt: string | null;
   revokedAt: string | null;
   useCount: number;
+}
+
+export interface AuditEventDetail {
+  name?: string;
+  scopes?: string[];
+}
+
+export interface AuditEvent {
+  id: string;
+  event: string;
+  clientId: string | null;
+  clientName: string | null;
+  detail: AuditEventDetail | null;
+  createdAt: string;
 }
 
 export interface TokenStats {
@@ -74,6 +90,7 @@ export interface ProjectDetail extends ProjectSummary {
   publishableKey: string;
   createdAt: string;
   oidcIssuer: string;
+  accessTokenTtlSeconds: number;
   clients: ClientSummary[];
   stats: TokenStats;
 }

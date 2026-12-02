@@ -137,7 +137,7 @@ function LoginPage() {
               OAuth 2.0 · client_credentials
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
-              ES256 · 15 min
+              ES256 · configurable
             </span>
           </div>
         </div>

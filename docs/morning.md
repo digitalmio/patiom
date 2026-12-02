@@ -17,7 +17,7 @@
   revoke → cleanup).
 - Verified the full token endpoint locally against a mock Supabase RPC.
 - Added SDK, README, Supabase setup docs, architecture docs, CI.
-- 28 tests pass; `pnpm check` passes.
+- 38 tests pass; `pnpm check` passes.
 - **Publishable key is set.** Real Supabase PostgREST `verify_client` works; a
   real Supabase user JWT passed admin auth and created a client; a real RLS test
   table exists.
@@ -192,6 +192,10 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
   were preserved.
 - The dashboard lands on a Projects home. Connect projects there; the
   onboarding page is the picker, not the home.
+- Control-plane project records live in D1 (`CONTROL_DB`). KV `PROJECTS` is a
+  60-second cache. Sessions are still in KV and move to D1 next.
+- Project Settings has the M2M access token lifetime (default 900s, 60–3600s).
+  Logs reads `patiom.audit`; Analytics reads `patiom_token_stats`.
 - `patiom.run` is the canonical runtime domain: `api.patiom.run`,
   `<ref>.patiom.run`, wildcard DNS, and a verified issuer. `patiom.dev` remains
   a working alias and hosts the dashboard/marketing.

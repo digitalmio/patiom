@@ -134,7 +134,7 @@ secrets:read`}
 
       <h2>Token model</h2>
       <ul>
-        <li>ES256, 15-minute expiry, no refresh token.</li>
+        <li>ES256, 15-minute default expiry, configurable per project (60–3600 seconds), no refresh token.</li>
         <li>
           <code>sub</code> is a UUID so <code>auth.uid()</code> works.
         </li>

@@ -2,6 +2,7 @@ import {
   OauthError,
   issueSupabaseToken,
   newTokenId,
+  normalizeAccessTokenTtl,
   parseScope,
 } from "@patiom/core";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
@@ -200,6 +201,7 @@ export function createApp(deps: AppDeps) {
       scopes: granted,
       ...(verified.email ? { email: verified.email } : {}),
       jti: newTokenId(),
+      ttlSeconds: normalizeAccessTokenTtl(project.accessTokenTtlSeconds),
     });
 
     deps.log({
@@ -241,6 +243,7 @@ export function createApp(deps: AppDeps) {
         ref: auth.project.ref,
         supabaseUrl: auth.project.supabaseUrl,
         status: auth.project.status,
+        accessTokenTtlSeconds: normalizeAccessTokenTtl(auth.project.accessTokenTtlSeconds),
       },
       issuer: `${requestUrl.protocol}//${issuerHost}`,
       user: { sub: auth.user.sub, email: auth.user.email ?? null },

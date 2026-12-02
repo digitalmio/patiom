@@ -60,6 +60,7 @@ const schemaFiles = [
   "packages/schema/sql/0002_owner_ids.sql",
   "packages/schema/sql/0004_drop_zelko_aliases.sql",
   "packages/schema/sql/0005_client_usage.sql",
+  "packages/schema/sql/0006_audit_events.sql",
 ];
 const sql = (
   await Promise.all(schemaFiles.map((file) => readFile(file, "utf8")))

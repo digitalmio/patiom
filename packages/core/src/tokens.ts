@@ -2,6 +2,24 @@ import type { JWTPayload } from "jose";
 import { signJwt, type SigningKeys } from "./keys";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 900;
+export const MIN_ACCESS_TOKEN_TTL_SECONDS = 60;
+export const MAX_ACCESS_TOKEN_TTL_SECONDS = 3600;
+
+/**
+ * Project records may be old or hand-edited. Keep the token endpoint safe:
+ * invalid values fall back to the 15-minute default.
+ */
+export function normalizeAccessTokenTtl(value: unknown): number {
+  const ttl = typeof value === "number" ? value : Number(value);
+  if (
+    !Number.isInteger(ttl) ||
+    ttl < MIN_ACCESS_TOKEN_TTL_SECONDS ||
+    ttl > MAX_ACCESS_TOKEN_TTL_SECONDS
+  ) {
+    return ACCESS_TOKEN_TTL_SECONDS;
+  }
+  return ttl;
+}
 
 export interface SupabaseTokenClaims {
   iss: string;

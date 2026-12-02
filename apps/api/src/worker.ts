@@ -1,5 +1,6 @@
 import { loadSigningKeys, parseRetiringJwks, publicJwks } from "@patiom/core";
 import { createApp } from "./app";
+import { D1Store, type D1DatabaseLike } from "./d1-store";
 import { KvStore, type KvNamespaceLike } from "./kv-store";
 import type { AppDeps } from "./types";
 
@@ -9,6 +10,7 @@ interface Env {
   BASE_DOMAIN?: string;
   BASE_DOMAINS?: string;
   PROJECTS: KvNamespaceLike;
+  CONTROL_DB?: D1DatabaseLike;
 }
 
 interface ExecutionContext {
@@ -30,7 +32,9 @@ async function getApp(env: Env) {
 
   const keys = await loadSigningKeys(env.SIGNING_KEY_JWK);
   const deps: AppDeps = {
-    store: new KvStore(env.PROJECTS),
+    store: env.CONTROL_DB
+      ? new D1Store(env.CONTROL_DB, env.PROJECTS)
+      : new KvStore(env.PROJECTS),
     keys,
     publicJwks: publicJwks([keys], parseRetiringJwks(retiring)),
     baseDomains: (env.BASE_DOMAINS ?? env.BASE_DOMAIN ?? "patiom.dev")

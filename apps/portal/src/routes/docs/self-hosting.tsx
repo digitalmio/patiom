@@ -78,13 +78,16 @@ pnpm schema:smoke`}
         title="API worker"
         language="bash"
         code={`cd apps/api
+pnpm exec wrangler d1 create patiom-control
+pnpm exec wrangler d1 migrations apply patiom-control --remote
 pnpm exec wrangler kv namespace create PROJECTS
 
 pnpm exec wrangler secret put SIGNING_KEY_JWK
 pnpm exec wrangler deploy`}
       />
       <p>
-        Put the KV id into <code>apps/api/wrangler.jsonc</code>. Attach{" "}
+        Put the D1 id and KV id into <code>apps/api/wrangler.jsonc</code> and the
+        same D1 id into <code>apps/portal/wrangler.jsonc</code>. Attach{" "}
         <code>api.patiom.run</code> and a wildcard route for{" "}
         <code>*.patiom.run/*</code>. For zero-touch tenants, add a proxied wildcard DNS
         record (<code>*</code> → <code>192.0.2.1</code>) so Cloudflare routes every
@@ -107,9 +110,9 @@ pnpm --filter @patiom/portal run deploy`}
       />
       <p>
         Use <code>run deploy</code>: bare <code>pnpm deploy</code> is pnpm&apos;s workspace
-        deploy command. The dashboard needs the <code>PROJECTS</code> and{" "}
-        <code>SESSIONS</code> KV bindings. See <a href="/docs/connect">Connect Supabase</a>{" "}
-        for the OAuth scopes.
+        deploy command. The dashboard needs the <code>CONTROL_DB</code> D1 binding,
+        the <code>PROJECTS</code> cache, and the <code>SESSIONS</code> KV binding. See{" "}
+        <a href="/docs/connect">Connect Supabase</a> for the OAuth scopes.
       </p>
 
       <h2>Environment</h2>
@@ -129,9 +132,15 @@ pnpm --filter @patiom/portal run deploy`}
           </tr>
           <tr>
             <td>
+              <code>CONTROL_DB</code> (D1)
+            </td>
+            <td>API and dashboard. Owners, projects, events, sessions.</td>
+          </tr>
+          <tr>
+            <td>
               <code>PROJECTS</code> (KV)
             </td>
-            <td>API and dashboard. Project registry.</td>
+            <td>60-second read-through cache for project records.</td>
           </tr>
           <tr>
             <td>

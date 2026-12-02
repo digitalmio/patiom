@@ -11,6 +11,13 @@ export interface ProjectRecord {
   issuerBase: string;
   status: "ready" | "pending";
   createdAt: string;
+  ownerId?: string;
+  ownerEmail?: string;
+  oidcIssuer?: string;
+  onboardedAt?: string;
+  legacyOwnerId?: string;
+  /** M2M access-token lifetime in seconds. Defaults to 900. */
+  accessTokenTtlSeconds?: number;
 }
 
 export interface Store {

@@ -6,7 +6,7 @@ import type { ProjectRecord, Store } from "./types";
  */
 export interface KvNamespaceLike {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
   list(options?: { prefix?: string }): Promise<{ keys: Array<{ name: string }> }>;
 }
 

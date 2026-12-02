@@ -4,6 +4,7 @@ import schema0002 from "../../../../packages/schema/sql/0002_owner_ids.sql?raw";
 import schema0003 from "../../../../packages/schema/sql/0003_patiom_schema.sql?raw";
 import schema0004 from "../../../../packages/schema/sql/0004_drop_zelko_aliases.sql?raw";
 import schema0005 from "../../../../packages/schema/sql/0005_client_usage.sql?raw";
+import schema0006 from "../../../../packages/schema/sql/0006_audit_events.sql?raw";
 import {
   ensureOidcProvider,
   getPublishableKey,
@@ -11,11 +12,11 @@ import {
   runQuery,
   type ManagedProject,
 } from "./management.server";
+import { listProjectRecords, putProject, readProject } from "./control.server";
 import { portalEnv } from "./runtime.server";
 import { decodeJwtPayload, requireSession } from "./session.server";
 import type { ProjectDetail, ProjectRecord, ProjectSummary, SessionUser } from "./types";
 
-const PROJECT_PREFIX = "project:";
 const REF_RE = /^[a-z]{20}$/;
 
 export function issuerFor(ref: string): string {
@@ -25,29 +26,6 @@ export function issuerFor(ref: string): string {
 export function assertRef(ref: string): string {
   if (!REF_RE.test(ref)) throw new Error("Invalid Supabase project ref.");
   return ref;
-}
-
-export async function readProject(ref: string): Promise<ProjectRecord | null> {
-  const raw = await portalEnv().PROJECTS.get(`${PROJECT_PREFIX}${ref}`);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ProjectRecord;
-  } catch {
-    return null;
-  }
-}
-
-export async function putProject(project: ProjectRecord): Promise<void> {
-  await portalEnv().PROJECTS.put(
-    `${PROJECT_PREFIX}${project.ref}`,
-    JSON.stringify(project),
-  );
-}
-
-export async function listProjectRecords(): Promise<ProjectRecord[]> {
-  const keys = await portalEnv().PROJECTS.list({ prefix: PROJECT_PREFIX });
-  const rows = await Promise.all(keys.keys.map((key) => readProject(key.name.slice(PROJECT_PREFIX.length))));
-  return rows.filter((row): row is ProjectRecord => row !== null);
 }
 
 /**
@@ -71,6 +49,7 @@ export async function requireOwnedProject(
     if (!managedRefs?.has(ref)) throw new Error("Project not found.");
     project.ownerId = user.id;
     project.ownerEmail = user.email ?? undefined;
+    project.accessTokenTtlSeconds = project.accessTokenTtlSeconds ?? 900;
     await putProject(project);
   }
   return project;
@@ -169,6 +148,7 @@ async function registerProject(
     ownerEmail: existing?.ownerEmail ?? session.user.email ?? undefined,
     oidcIssuer: issuer,
     onboardedAt: new Date().toISOString(),
+    accessTokenTtlSeconds: existing?.accessTokenTtlSeconds ?? 900,
   };
   await putProject(project);
   return project;
@@ -220,7 +200,7 @@ export async function onboardProjectImpl(ref: string): Promise<{
   await runQuery(
     session.accessToken,
     ref,
-    `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}\n\n${schema0005}`,
+    `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}\n\n${schema0005}\n\n${schema0006}`,
   );
   const oidc = await ensureOidcProvider(session.accessToken, ref, issuer);
   const publishableKey = await getPublishableKey(session.accessToken, ref);
@@ -352,6 +332,7 @@ export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
     publishableKey: project.publishableKey,
     createdAt: project.createdAt,
     oidcIssuer: project.oidcIssuer ?? issuerFor(project.ref),
+    accessTokenTtlSeconds: project.accessTokenTtlSeconds,
     clients,
     stats,
     clientCount: activeClients.length,

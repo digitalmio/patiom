@@ -15,6 +15,14 @@
 			"id": "dd2040bbf72448f091c924dc55d78faf"
 		}
 	],
+	"d1_databases": [
+		{
+			"binding": "CONTROL_DB",
+			"database_name": "patiom-control",
+			"database_id": "b609dde4-94e9-4a3e-a550-f334eec2f6b2",
+			"migrations_dir": "../../packages/control/migrations"
+		}
+	],
 	"routes": [
 		{
 			"pattern": "*.patiom.run/*",

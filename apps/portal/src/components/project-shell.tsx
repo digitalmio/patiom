@@ -10,6 +10,8 @@ import {
   LayoutDashboard,
   ListChecks,
   Plus,
+  ScrollText,
+  Settings,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ProjectDetail, ProjectSummary, SessionUser } from "../server/types";
@@ -223,6 +225,22 @@ function ProjectNav({
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === `${base}/logs`}
+                tooltip="Logs"
+              >
+                <Link
+                  to="/projects/$ref/logs"
+                  params={{ ref: detail.ref }}
+                  onClick={closeMobile}
+                >
+                  <ScrollText />
+                  <span>Logs</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
@@ -244,6 +262,22 @@ function ProjectNav({
                 >
                   <BookOpen />
                   <span>Integration</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === `${base}/settings`}
+                tooltip="Settings"
+              >
+                <Link
+                  to="/projects/$ref/settings"
+                  params={{ ref: detail.ref }}
+                  onClick={closeMobile}
+                >
+                  <Settings />
+                  <span>Settings</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -274,7 +308,9 @@ function sectionTitle(pathname: string, base: string) {
   if (pathname === base || pathname === `${base}/`) return "Overview";
   if (pathname === `${base}/clients`) return "API clients";
   if (pathname === `${base}/analytics`) return "Analytics";
+  if (pathname === `${base}/logs`) return "Logs";
   if (pathname === `${base}/integration`) return "Integration";
+  if (pathname === `${base}/settings`) return "Settings";
   if (pathname === `${base}/billing`) return "Billing";
   return "Project";
 }

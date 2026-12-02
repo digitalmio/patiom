@@ -32,6 +32,8 @@ import { Route as ProjectsRefAnalyticsRouteImport } from './routes/projects/$ref
 import { Route as ProjectsRefBillingRouteImport } from './routes/projects/$ref/billing'
 import { Route as ProjectsRefClientsRouteImport } from './routes/projects/$ref/clients'
 import { Route as ProjectsRefIntegrationRouteImport } from './routes/projects/$ref/integration'
+import { Route as ProjectsRefLogsRouteImport } from './routes/projects/$ref/logs'
+import { Route as ProjectsRefSettingsRouteImport } from './routes/projects/$ref/settings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -148,6 +150,16 @@ const ProjectsRefIntegrationRoute = ProjectsRefIntegrationRouteImport.update({
   path: '/integration',
   getParentRoute: () => ProjectsRefRoute,
 } as any)
+const ProjectsRefLogsRoute = ProjectsRefLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => ProjectsRefRoute,
+} as any)
+const ProjectsRefSettingsRoute = ProjectsRefSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => ProjectsRefRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -172,6 +184,8 @@ export interface FileRoutesByFullPath {
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
   '/projects/$ref/integration': typeof ProjectsRefIntegrationRoute
+  '/projects/$ref/logs': typeof ProjectsRefLogsRoute
+  '/projects/$ref/settings': typeof ProjectsRefSettingsRoute
   '/projects/$ref/': typeof ProjectsRefIndexRoute
 }
 export interface FileRoutesByTo {
@@ -195,6 +209,8 @@ export interface FileRoutesByTo {
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
   '/projects/$ref/integration': typeof ProjectsRefIntegrationRoute
+  '/projects/$ref/logs': typeof ProjectsRefLogsRoute
+  '/projects/$ref/settings': typeof ProjectsRefSettingsRoute
   '/projects/$ref': typeof ProjectsRefIndexRoute
 }
 export interface FileRoutesById {
@@ -221,6 +237,8 @@ export interface FileRoutesById {
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
   '/projects/$ref/integration': typeof ProjectsRefIntegrationRoute
+  '/projects/$ref/logs': typeof ProjectsRefLogsRoute
+  '/projects/$ref/settings': typeof ProjectsRefSettingsRoute
   '/projects/$ref/': typeof ProjectsRefIndexRoute
 }
 export interface FileRouteTypes {
@@ -248,6 +266,8 @@ export interface FileRouteTypes {
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
     | '/projects/$ref/integration'
+    | '/projects/$ref/logs'
+    | '/projects/$ref/settings'
     | '/projects/$ref/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -271,6 +291,8 @@ export interface FileRouteTypes {
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
     | '/projects/$ref/integration'
+    | '/projects/$ref/logs'
+    | '/projects/$ref/settings'
     | '/projects/$ref'
   id:
     | '__root__'
@@ -296,6 +318,8 @@ export interface FileRouteTypes {
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
     | '/projects/$ref/integration'
+    | '/projects/$ref/logs'
+    | '/projects/$ref/settings'
     | '/projects/$ref/'
   fileRoutesById: FileRoutesById
 }
@@ -474,6 +498,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRefIntegrationRouteImport
       parentRoute: typeof ProjectsRefRoute
     }
+    '/projects/$ref/logs': {
+      id: '/projects/$ref/logs'
+      path: '/logs'
+      fullPath: '/projects/$ref/logs'
+      preLoaderRoute: typeof ProjectsRefLogsRouteImport
+      parentRoute: typeof ProjectsRefRoute
+    }
+    '/projects/$ref/settings': {
+      id: '/projects/$ref/settings'
+      path: '/settings'
+      fullPath: '/projects/$ref/settings'
+      preLoaderRoute: typeof ProjectsRefSettingsRouteImport
+      parentRoute: typeof ProjectsRefRoute
+    }
   }
 }
 
@@ -508,6 +546,8 @@ interface ProjectsRefRouteChildren {
   ProjectsRefBillingRoute: typeof ProjectsRefBillingRoute
   ProjectsRefClientsRoute: typeof ProjectsRefClientsRoute
   ProjectsRefIntegrationRoute: typeof ProjectsRefIntegrationRoute
+  ProjectsRefLogsRoute: typeof ProjectsRefLogsRoute
+  ProjectsRefSettingsRoute: typeof ProjectsRefSettingsRoute
   ProjectsRefIndexRoute: typeof ProjectsRefIndexRoute
 }
 
@@ -516,6 +556,8 @@ const ProjectsRefRouteChildren: ProjectsRefRouteChildren = {
   ProjectsRefBillingRoute: ProjectsRefBillingRoute,
   ProjectsRefClientsRoute: ProjectsRefClientsRoute,
   ProjectsRefIntegrationRoute: ProjectsRefIntegrationRoute,
+  ProjectsRefLogsRoute: ProjectsRefLogsRoute,
+  ProjectsRefSettingsRoute: ProjectsRefSettingsRoute,
   ProjectsRefIndexRoute: ProjectsRefIndexRoute,
 }
 

@@ -21,7 +21,7 @@ function TokensPage() {
     <DocPage
       eyebrow="Use"
       title="Exchange credentials for a token"
-      description="The token endpoint implements OAuth 2.0 client_credentials. It returns a 15-minute ES256 JWT that Supabase accepts."
+      description="The token endpoint implements OAuth 2.0 client_credentials. It returns a short-lived ES256 JWT that Supabase accepts. The lifetime defaults to 15 minutes and is configurable per project."
     >
       <h2>Endpoint</h2>
       <CodeBlock
@@ -74,6 +74,12 @@ Content-Type: application/x-www-form-urlencoded"
   "scope": "read:items"
 }`}
       />
+
+      <p>
+        <code>expires_in</code> is 900 by default. It reflects the project&apos;s
+        configured access token lifetime (60–3600 seconds). The owner can change it
+        under <strong>Settings</strong>; existing tokens keep their original expiry.
+      </p>
 
       <h2>Token claims</h2>
       <table>
@@ -156,7 +162,7 @@ Content-Type: application/x-www-form-urlencoded"
             <td>
               <code>exp</code>
             </td>
-            <td>15 minutes after issuance.</td>
+            <td>Project access token lifetime, default 15 minutes (60–3600 seconds).</td>
           </tr>
         </tbody>
       </table>

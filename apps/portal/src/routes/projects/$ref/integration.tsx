@@ -119,7 +119,7 @@ const { access_token } = await response.json();`;
               ["tenant_id", detail.ref],
               ["client_id", "cli_…"],
               ["scopes", "array of granted scopes"],
-              ["exp", "15 minutes after issue"],
+              ["exp", "project TTL (default 15 min)"],
             ].map(([claim, value]) => (
               <div key={claim} className="flex items-baseline gap-2 border-b border-border/60 py-1.5">
                 <span className="w-20 shrink-0 text-muted-foreground">{claim}</span>

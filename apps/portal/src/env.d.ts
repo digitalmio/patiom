@@ -10,6 +10,7 @@ declare module "cloudflare:workers" {
   export const env: {
     PROJECTS: PortalKv;
     SESSIONS: PortalKv;
+    CONTROL_DB: unknown;
     SUPABASE_OAUTH_CLIENT_ID: string;
     SUPABASE_OAUTH_CLIENT_SECRET: string;
     DASHBOARD_URL: string;

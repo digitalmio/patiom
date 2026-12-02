@@ -2,8 +2,10 @@ import "@tanstack/react-start/server-only";
 import { runQuery } from "./management.server";
 import { normalizeEmail, normalizeName, normalizeScopes } from "../lib/clients";
 import { requireSession } from "./session.server";
-import { putProject, requireOwnedProject } from "./projects.server";
+import { putProject } from "./control.server";
+import { requireOwnedProject } from "./projects.server";
 import type {
+  AuditEvent,
   ClientSummary,
   ProjectRecord,
   SessionData,
@@ -194,6 +196,55 @@ export async function listClientsForProject(
     "select id, name, scopes, created_at, last_used_at, revoked_at from public.patiom_list_clients();",
   );
   return rows.map(toClientSummary);
+}
+
+export async function getAuditEventsForProject(
+  session: SessionData,
+  project: ProjectRecord,
+  options: { limit?: number; before?: string | null; event?: string | null } = {},
+): Promise<AuditEvent[]> {
+  const rawLimit = Number(options.limit ?? 50);
+  const limit = Number.isFinite(rawLimit)
+    ? Math.max(1, Math.min(Math.trunc(rawLimit), 100))
+    : 50;
+  const before = options.before ? `${sqlLiteral(options.before)}::timestamptz` : "null::timestamptz";
+  const event = options.event ? sqlLiteral(options.event) : "null::text";
+  const rows = await ownerQuery(
+    session,
+    project,
+    `select id, event, client_id, client_name, detail, created_at from public.patiom_audit_events(${limit}, ${before}, ${event});`,
+  );
+  return rows.map((row) => ({
+    id: String(row.id ?? ""),
+    event: String(row.event ?? ""),
+    clientId: row.client_id ? String(row.client_id) : null,
+    clientName: row.client_name ? String(row.client_name) : null,
+    detail:
+      row.detail && typeof row.detail === "object"
+        ? {
+            ...(typeof (row.detail as Record<string, unknown>).name === "string"
+              ? { name: String((row.detail as Record<string, unknown>).name) }
+              : {}),
+            ...(Array.isArray((row.detail as Record<string, unknown>).scopes)
+              ? {
+                  scopes: ((row.detail as Record<string, unknown>).scopes as unknown[]).map(
+                    String,
+                  ),
+                }
+              : {}),
+          }
+        : null,
+    createdAt: String(row.created_at ?? ""),
+  }));
+}
+
+export async function getAuditEventsImpl(
+  ref: string,
+  options: { limit?: number; before?: string | null; event?: string | null } = {},
+): Promise<AuditEvent[]> {
+  const session = await requireSession();
+  const project = await requireOwnedProject(ref, session.user);
+  return getAuditEventsForProject(session, project, options);
 }
 
 export async function listClientsImpl(ref: string): Promise<ClientSummary[]> {

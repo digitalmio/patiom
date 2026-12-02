@@ -4,6 +4,7 @@ import {
   intersectScopes,
   issueSupabaseToken,
   loadSigningKeys,
+  normalizeAccessTokenTtl,
   parseScope,
   parseRetiringJwks,
   publicJwks,
@@ -86,6 +87,18 @@ describe("ES256 signing", () => {
       now: NOW + 1,
     });
     expect(claims.sub).toBe(USER_ID);
+  });
+});
+
+describe("access token ttl", () => {
+  it("accepts boundaries and normalizes invalid values", () => {
+    expect(normalizeAccessTokenTtl(60)).toBe(60);
+    expect(normalizeAccessTokenTtl(3600)).toBe(3600);
+    expect(normalizeAccessTokenTtl(59)).toBe(900);
+    expect(normalizeAccessTokenTtl(3601)).toBe(900);
+    expect(normalizeAccessTokenTtl(60.5)).toBe(900);
+    expect(normalizeAccessTokenTtl(undefined)).toBe(900);
+    expect(normalizeAccessTokenTtl("nope")).toBe(900);
   });
 });
 

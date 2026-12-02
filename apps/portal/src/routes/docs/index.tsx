@@ -26,7 +26,7 @@ function GettingStartedPage() {
       <h2>How it works</h2>
       <p>
         You create one <strong>client</strong> per customer or machine. The client
-        authenticates with a client id and secret, receives a 15-minute ES256 JWT, and
+        authenticates with a client id and secret, receives a short-lived ES256 JWT, and
         sends that JWT to Supabase with the project&apos;s publishable key. Supabase
         verifies the token through a Custom OIDC provider and your existing RLS policies
         decide which rows and actions are allowed.

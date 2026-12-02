@@ -16,7 +16,7 @@ personal access token.
 
 ```
 GET  /api/auth/start     → https://api.supabase.com/v1/oauth/authorize
-GET  /auth/callback      → exchange code, read /v1/profile, create session
+GET  /auth/callback      → exchange code, read the org identity, create session
 POST /api/auth/signout   → delete session
 ```
 
@@ -54,11 +54,23 @@ pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_SECR
 
 | Binding | Purpose |
 |---|---|
-| `PROJECTS` | Project registry, shared with `patiom-api` |
-| `SESSIONS` | OAuth sessions and short-lived OAuth state |
+| `CONTROL_DB` | D1 database: `owners`, `projects`, `events`, `sessions` (sessions move here next) |
+| `PROJECTS` | 60-second read-through cache for `project:<ref>` records |
+| `SESSIONS` | Dashboard OAuth sessions (temporary; D1 sessions next) |
 | `DASHBOARD_URL` | Canonical dashboard origin |
 | `ISSUER_BASE` | Runtime issuer base (`patiom.run`) |
 | `API_BASE` | Admin API origin (`api.patiom.run`) |
+
+Create D1 and apply the schema:
+
+```sh
+pnpm --filter @patiom/api exec wrangler d1 create patiom-control
+pnpm --filter @patiom/api exec wrangler d1 migrations apply patiom-control --remote
+```
+
+Put the database id into both `apps/api/wrangler.jsonc` and
+`apps/portal/wrangler.jsonc`. The `PROJECTS` KV namespace is only a cache now;
+D1 is the source of truth. D1 has no PostgREST/Data API surface.
 
 Create the sessions namespace once:
 
@@ -66,7 +78,8 @@ Create the sessions namespace once:
 pnpm --filter @patiom/api exec wrangler kv namespace create PATIOM_SESSIONS
 ```
 
-Put the id into `apps/portal/wrangler.jsonc`.
+Put the id into `apps/portal/wrangler.jsonc`. Sessions move to D1 in a separate
+step.
 
 ## Onboarding
 
@@ -81,11 +94,20 @@ When an owner clicks **Set up** on a project:
 4. It adds `https://<ref>.<ISSUER_BASE>` as a Custom OIDC provider via
    `POST /v1/projects/{ref}/config/auth/third-party-auth`.
 5. It reads the publishable key from `/v1/projects/{ref}/api-keys`.
-6. It writes a `project:<ref>` record into the `PROJECTS` KV namespace.
+6. It writes a `projects` row into D1 and warms the `project:<ref>` KV cache.
 
 Each step is idempotent, so a failed run can be retried. The schema never
 contains customer secrets; the publishable key is the only key copied into the
-registry.
+control plane.
+
+## Settings and logs
+
+- **Settings** at `/projects/<ref>/settings`: M2M access token lifetime,
+  default 900 seconds, 60–3600. Custom domains will land here later.
+- **Logs** at `/projects/<ref>/logs`: client lifecycle and token issuance from
+  the customer's `patiom.audit` table. No secrets or token values.
+- **Analytics** at `/projects/<ref>/analytics`: token usage, active clients,
+  top clients, scopes.
 
 ## Client CRUD
 
@@ -164,6 +186,8 @@ callback from the request origin, so local sign-in uses
 
 ```sh
 pnpm check
+pnpm --filter @patiom/api exec wrangler d1 migrations apply patiom-control --remote
+pnpm --filter @patiom/api exec wrangler deploy
 pnpm --filter @patiom/portal run deploy
 ```
 
@@ -178,7 +202,9 @@ deploy command.
 - No service-role key is requested or stored.
 - The Management API SQL endpoint is marked beta by Supabase. Re-run onboarding
   if its response shape changes.
-- Sessions use Workers KV, which is eventually consistent across colos. Move
-  sessions to Durable Objects or D1 before real scale; KV is fine for the first
-  design partners.
+- Sessions still use Workers KV, which is eventually consistent across colos.
+  Moving them to the `control_db.sessions` table is the next step. The table is
+  already in the D1 migration.
+- `PROJECTS` KV is a 60-second cache. A TTL change can take up to that long to
+  reach the token endpoint in another colo. D1 is the source of truth.
 - Billing is a placeholder until after the first design partners.

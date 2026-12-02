@@ -27,7 +27,7 @@ Machine client → <ref>.patiom.run/oauth/token
   grant_type=client_credentials
   → RPC patiom.verify_client via Supabase Data API
   → ES256 JWT: sub=<UUID owner>, role=authenticated,
-    tenant_id=<ref>, client_id, scopes, exp=15m
+    tenant_id=<ref>, client_id, scopes, exp=<project TTL>
   → client calls Supabase directly with apikey + JWT
   → Supabase verifies via JWKS, RLS applies
 ```
@@ -68,20 +68,25 @@ Implemented and locally verified:
   project onboarding, client CRUD, integration snippets, billing placeholder
 - **Public documentation** at `https://patiom.dev/docs`: getting started, token
   endpoint, RLS, API reference, security, self-hosting, troubleshooting
-- **Usage analytics**: per-client `use_count`, `token_issued` audit events, and
-  dashboard usage panels/charts
+- **Usage analytics**: per-client `use_count`, `token_issued` audit events,
+  dashboard usage panels/charts, and a Logs page from `patiom.audit`
+- **D1 control plane** for owners/projects/events, with a 60-second KV cache for
+  the token endpoint
+- **Configurable M2M token TTL** per project (60–3600s, default 900) with a
+  Settings page
 - **Zero-touch `.run` onboarding**: wildcard DNS + route, no per-project custom
   domains
 - **In-place `zelko` → `patiom` migration**, preserving client rows and secrets
-- Local JSON store, Cloudflare KV store, Workers entry point, Wrangler config
+- Local JSON store, D1 control plane, KV cache, Workers entry point, Wrangler config
 - TypeScript SDK
-- 28 unit tests, schema smoke test
+- 38 unit tests, schema smoke test
 
 Pending:
 
+- Move dashboard sessions from KV to D1
 - Billing (Stripe) and usage metering
+- Custom domains
 - Custom scopes and MCP tool policies
-- D1/DO control-plane upgrades and scheduled key rotation
 
 ## Quickstart
 
@@ -195,10 +200,13 @@ API:
 
 ```sh
 cd apps/api
+pnpm exec wrangler d1 create patiom-control
+pnpm exec wrangler d1 migrations apply patiom-control --remote
 pnpm exec wrangler kv namespace create PROJECTS
 ```
 
-Put the returned id into `wrangler.jsonc`, then:
+Put the D1 database id and KV namespace id into `wrangler.jsonc` (the same D1
+id goes into `apps/portal/wrangler.jsonc`), then:
 
 ```sh
 pnpm exec wrangler secret put SIGNING_KEY_JWK
@@ -231,19 +239,22 @@ hosts the dashboard/marketing.
 Cloudflare Universal SSL covers one-level wildcards. If you later want
 `<ref>.auth.<domain>`, you need a certificate for that second-level wildcard.
 
-Seed the KV project entry:
+Seed the D1 project row:
 
 ```sh
-pnpm exec wrangler kv key put --binding PROJECTS \
-  "project:<ref>" \
-  '{"ref":"<ref>","supabaseUrl":"https://<ref>.supabase.co","publishableKey":"sb_publishable_...","issuerBase":"patiom.run","status":"ready","createdAt":"..."}' \
-  --remote
+pnpm exec wrangler d1 execute patiom-control --remote --command \
+  "insert into projects (ref, owner_id, supabase_url, publishable_key, issuer_base, status, created_at, access_token_ttl_seconds)
+   values ('<ref>', '<owner-id>', 'https://<ref>.supabase.co', 'sb_publishable_...', 'patiom.run', 'ready', '<iso-date>', 900)
+   on conflict(ref) do nothing;"
 ```
+
+The `PROJECTS` KV namespace is a read-through cache; the API falls back to D1
+on a cache miss. The dashboard writes both on onboarding and settings changes.
 
 ## Security model
 
 - ES256 private key lives in a Worker secret, never in Postgres.
-- Access JWTs are 15 minutes; Supabase caches JWKS, so short TTLs bound damage.
+- Access JWTs are 15 minutes by default and configurable per project from 1 minute to 1 hour. Supabase caches JWKS, so short TTLs bound damage. Longer TTLs increase the blast radius; shortening is always safe.
 - Only the publishable key is sent to Supabase. No service-role key is stored.
 - Client secrets are generated and hashed inside the customer's Supabase
   project; Patiom never stores them.
@@ -278,6 +289,7 @@ exclusive.
 apps/api             Hono API + issuer + admin API + Worker entry
 apps/portal          Owner dashboard (TanStack Start + Workers)
 packages/core        ES256 keys, JWT claims, scopes, IDs
+packages/control     D1 control-plane migrations
 packages/schema      SQL migrations and security-definer RPCs
 packages/sdk         TypeScript admin SDK
 scripts              keygen, schema apply/smoke, seed, mock Supabase, onboarding
@@ -292,4 +304,4 @@ docs                 Supabase setup, dashboard, architecture notes
 3. Add three design partners and validate the onboarding flow with real users.
 4. Stripe plans and usage gating.
 5. Custom scopes and MCP tool policies.
-6. D1/DO control plane for sessions, usage, and key rotation.
+6. Move sessions to D1; add usage/billing rollups and key rotation.

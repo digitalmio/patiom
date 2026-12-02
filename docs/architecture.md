@@ -6,9 +6,10 @@
 
 - `app.patiom.dev` — owner console.
 - Supabase Management API OAuth (authorization code + PKCE).
-- Sessions and OAuth tokens in KV, server-side only.
+- Sessions and OAuth tokens in KV, server-side only (moving to D1 next).
 - Onboarding and client CRUD through the Management API; no Postgres
   connection, no service-role key.
+- Settings page for per-project token lifetime; Logs page for audit activity.
 
 **Issuer / API (Cloudflare Workers, Hono)**
 
@@ -18,8 +19,12 @@
   - `/.well-known/jwks.json`
   - `/oauth/token` (`client_credentials`)
 - `SIGNING_KEY_JWK` is an ES256 private key in a Worker secret.
-- Control-plane store: KV in production, JSON locally. Holds project records,
-  owner/project metadata, and (later) billing/session state.
+- Control-plane store: D1 in production, JSON locally. Holds owners, project
+  records, control-plane events, and (next) sessions.
+- A 60-second KV entry caches `project:<ref>` for the token endpoint. D1 is the
+  source of truth.
+- D1 is only reachable through the Worker binding: no PostgREST, no Data API,
+  no service-role key.
 - No Postgres connection from the Worker.
 
 **Data plane (customer's Supabase project)**
@@ -31,6 +36,8 @@
   - `public.patiom_revoke_client(id)`
   - `public.patiom_rotate_client(id)`
   - `public.patiom_verify_client(id, secret)` — `anon`-callable
+  - `public.patiom_token_stats(days)` — authenticated owner
+  - `public.patiom_audit_events(limit, before, event)` — authenticated owner
 - All API operations go through PostgREST over HTTPS with either the user's
   Supabase JWT (admin operations) or the project's publishable key (token
   verification).
@@ -87,8 +94,8 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
 1. Client calls `POST https://<ref>.patiom.run/oauth/token` with client
    credentials.
 2. Patiom calls Supabase `RPC public.patiom_verify_client` with the publishable key.
-3. The RPC returns `{ user_id, email, scopes }` or null.
-4. Patiom mints a 15-minute ES256 JWT:
+3. The RPC returns `{ user_id, email, scopes, use_count }` or null.
+4. Patiom mints an ES256 JWT with the project's configured lifetime (default 15 minutes):
    - `iss` = issuer host
    - `aud` = `authenticated`
    - `sub` = Supabase user UUID
@@ -97,6 +104,15 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
    - `client_id`, `credential_type`, `scopes`, `scope`, `email`
 5. Client calls Supabase directly with `apikey` + `Authorization: Bearer`.
 6. Supabase verifies via JWKS and RLS applies.
+
+### Settings and logs
+
+1. The project owner sets `access_token_ttl_seconds` (60–3600, default 900) on
+   the Settings page.
+2. The portal writes the project record to D1 and warms the KV cache.
+3. New tokens use the value; existing tokens keep their original expiry.
+4. The Logs page reads `patiom.audit` through `patiom_audit_events`, scoped to
+   the owner's `auth.uid()`.
 
 ## Why this shape
 
@@ -121,7 +137,10 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
 - The customer's `patiom.clients` rows can outlive a project auth user because
   `user_id` no longer references `auth.users`. Revocation is explicit.
 - Supabase JWKS cache means key rotation has a propagation delay (up to ~30
-  minutes). Token TTL is 15 minutes.
+  minutes). Token TTL defaults to 15 minutes and is configurable per project from
+  1 minute to 1 hour. Longer TTLs increase the blast radius of a stolen token.
+- The `PROJECTS` KV cache is eventually consistent; a TTL change can take up to
+  60 seconds to reach the token endpoint in another colo.
 - `sub` must be a UUID for `auth.uid()`. Use `auth.jwt()->>'sub'` otherwise.
 - No per-API-call analytics without a proxy. Stats are token issuance only.
 - The customer has root on the `patiom` schema. Legal ownership needs contracts
