@@ -75,8 +75,8 @@ export async function reserveOtpSend(input: {
   if (input.ip) {
     const ipKey = await bucketHash("ip", input.ip);
     limits.push(
-      { bucket: `ip-hour:${ipKey}`, windowMs: HOUR, max: 20 },
-      { bucket: `ip-day:${ipKey}`, windowMs: DAY, max: 50 },
+      { bucket: `ip-hour:${ipKey}`, windowMs: HOUR, max: 50 },
+      { bucket: `ip-day:${ipKey}`, windowMs: DAY, max: 100 },
     );
   }
 
