@@ -12,6 +12,8 @@
     "BETTER_AUTH_URL": "https://app.patiom.dev",
     "AUTH_EMAIL_FROM": "login@tx.patiom.dev",
     "AUTH_EMAIL_NAME": "Patiom",
+    "OTP_HOURLY_LIMIT": "200",
+    "OTP_DAILY_LIMIT": "1000",
     "ISSUER_BASE": "patiom.run",
     "API_BASE": "https://api.patiom.run"
   },

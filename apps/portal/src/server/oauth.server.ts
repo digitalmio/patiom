@@ -190,7 +190,14 @@ export async function handleConnectCallback(request: Request): Promise<Response>
     scopes: null,
   });
 
-  await claimProjectsForConnection(session.user, connection).catch(() => undefined);
+  await claimProjectsForConnection(session.user, connection).catch((error) => {
+    console.error(
+      JSON.stringify({
+        event: "connect_claim_failed",
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  });
 
   const headers = new Headers();
   headers.append("set-cookie", clearStateCookie(request));

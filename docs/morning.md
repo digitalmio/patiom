@@ -115,7 +115,8 @@ scoped PAT instead.
 ### 5. Try the dashboard — next
 
 Open `https://app.patiom.dev/login` and use email OTP or GitHub, then
-click **Connect project** and approve the Supabase organization.
+click **Connect project**, review the permissions, and approve the Supabase
+organization.
 
 Expected first run:
 

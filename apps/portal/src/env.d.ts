@@ -50,6 +50,8 @@ declare module "cloudflare:workers" {
     AUTH_EMAIL_FROM: string;
     AUTH_EMAIL_NAME?: string;
     AUTH_DEV_OTP?: string;
+    OTP_HOURLY_LIMIT?: string;
+    OTP_DAILY_LIMIT?: string;
     CONTROL_DB: PortalD1;
     SUPABASE_OAUTH_CLIENT_ID: string;
     SUPABASE_OAUTH_CLIENT_SECRET: string;

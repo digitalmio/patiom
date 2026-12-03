@@ -18,7 +18,7 @@ import {
   listConnections,
   listManagedProjectsForConnections,
 } from "./connections.server";
-import { listProjectRecords, putProject, readProject } from "./control.server";
+import { listProjectRecords, putProject, readProjectFresh } from "./control.server";
 import { portalEnv } from "./runtime.server";
 import { decodeJwtPayload, requireSession } from "./session.server";
 import type {
@@ -56,7 +56,7 @@ export async function requireOwnedProject(
   user: SessionUser,
 ): Promise<ProjectRecord> {
   assertRef(ref);
-  const project = await readProject(ref);
+  const project = await readProjectFresh(ref);
   if (!project) throw new Error("Project not found.");
   if (project.ownerId && project.ownerId !== user.id) {
     throw new Error("Project not found.");
@@ -109,7 +109,23 @@ export async function getProjectsImpl(): Promise<ProjectSummary[]> {
   const result: ProjectSummary[] = [];
 
   for (const row of managed) {
-    const record = recordsByRef.get(row.project.ref);
+    let record = recordsByRef.get(row.project.ref);
+    if (
+      record?.legacyOwnerId &&
+      (record.ownerId === record.legacyOwnerId ||
+        !record.ownerId ||
+        !record.connectionId)
+    ) {
+      record = {
+        ...record,
+        ownerId: session.user.id,
+        ownerEmail: record.ownerEmail ?? session.user.email ?? undefined,
+        connectionId: row.connection.id,
+      };
+      await putProject(record);
+      recordsByRef.set(record.ref, record);
+    }
+
     if (record && record.ownerId && record.ownerId !== session.user.id) continue;
     result.push({
       ref: row.project.ref,
@@ -171,7 +187,7 @@ async function registerProject(
   issuer: string,
   connectionId: string,
 ): Promise<ProjectRecord> {
-  const existing = await readProject(ref);
+  const existing = await readProjectFresh(ref);
   const project: ProjectRecord = {
     ref,
     supabaseUrl: `https://${ref}.supabase.co`,

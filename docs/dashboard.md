@@ -20,13 +20,16 @@ for users and sessions:
 
 ```
 *   /api/auth/*                 Better Auth (email OTP, GitHub, session)
+GET /connect                    Review the Supabase permissions
 GET /api/connect/start          Supabase Management OAuth consent
 GET /auth/connect/callback      exchange code, store a connection
 ```
 
-Connecting Supabase is a separate step from logging in. One Patiom user can
-connect several Supabase organizations, and each organization's Management
-tokens live in its own `connections` row. Tokens are never sent to the browser.
+Connecting Supabase is a separate step from logging in. The login page only
+handles Patiom accounts; the permission explanation lives on `/connect` so it
+is shown at the moment Supabase is connected. One Patiom user can connect
+several Supabase organizations, and each organization's Management tokens live
+in its own `connections` row. Tokens are never sent to the browser.
 
 ## Supabase OAuth app
 
@@ -105,6 +108,17 @@ paid plan for arbitrary design-partner emails.
 
 The OTP is stored hashed in D1. Do not set `AUTH_DEV_OTP` in production; it is
 only for local development and logs the code instead of sending it.
+
+Login-code sends are rate limited in D1 (`auth_otp_sends`) before Cloudflare
+Email Service is called:
+
+- per email: 1/minute, 5/hour, 10/day
+- per IP: 20/hour, 50/day
+- globally: 200/hour and 1000/day by default
+
+The global caps are the bill guard and can be changed with
+`OTP_HOURLY_LIMIT` and `OTP_DAILY_LIMIT` Worker vars. Reservations are removed
+if the email provider fails, so a transient error does not consume quota.
 
 ## Connecting Supabase
 

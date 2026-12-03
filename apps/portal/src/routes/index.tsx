@@ -72,12 +72,14 @@ function ProjectsHome() {
       </div>
 
       {connectedOrg ? (
-        <Alert className="mt-6">
-          <CheckCircle2 />
-          <AlertDescription>
-            Connected Supabase organization <span className="font-mono">{connectedOrg}</span>.
-          </AlertDescription>
-        </Alert>
+        <div className="mt-6 flex items-start gap-3 rounded-lg border bg-muted/40 px-4 py-3">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-signal" />
+          <p className="text-sm leading-relaxed">
+            Connected Supabase organization{" "}
+            <span className="font-mono">{connectedOrg}</span>. Its projects are listed
+            below.
+          </p>
+        </div>
       ) : null}
       {connectError ? (
         <Alert variant="destructive" className="mt-6">
@@ -140,7 +142,7 @@ function ProjectsHome() {
             <div className="flex flex-wrap items-center gap-2">
               {!hasConnection ? (
                 <Button asChild>
-                  <a href="/api/connect/start">
+                  <a href="/connect">
                     Connect Supabase
                     <ArrowRight />
                   </a>
@@ -158,7 +160,7 @@ function ProjectsHome() {
                     </a>
                   </Button>
                   <Button variant="outline" asChild>
-                    <a href="/api/connect/start">Reconnect Supabase</a>
+                    <a href="/connect">Reconnect Supabase</a>
                   </Button>
                 </>
               ) : (

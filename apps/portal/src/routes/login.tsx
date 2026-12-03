@@ -1,6 +1,6 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, Mail } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { ArrowLeft, Check, Loader2, Mail } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { DnaPattern } from "@/components/dna-pattern";
 import { Logo } from "@/components/logo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -21,26 +21,6 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-function ScopeRow({
-  scope,
-  access,
-  children,
-}: {
-  scope: string;
-  access: string;
-  children: ReactNode;
-}) {
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground/80">{scope}</span>
-        <span className="font-mono text-[9px] uppercase tracking-[0.12em]">{access}</span>
-      </div>
-      <p className="mt-1">{children}</p>
-    </div>
-  );
-}
-
 const points = [
   "Per-customer API keys, no proxy in the request path",
   "Short-lived ES256 JWTs, refreshed at the token endpoint",
@@ -60,13 +40,16 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
-  const [pending, setPending] = useState(false);
+  const [emailPending, setEmailPending] = useState(false);
+  const [verifyPending, setVerifyPending] = useState(false);
+  const [githubPending, setGithubPending] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [info, setInfo] = useState<string | null>(null);
+  const busy = emailPending || verifyPending || githubPending;
 
   async function sendCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    setEmailPending(true);
     setError(null);
     setInfo(null);
     try {
@@ -83,13 +66,13 @@ function LoginPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not send the login code.");
     } finally {
-      setPending(false);
+      setEmailPending(false);
     }
   }
 
   async function verifyCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    setVerifyPending(true);
     setError(null);
     try {
       const result = await authClient.signIn.emailOtp({
@@ -104,12 +87,12 @@ function LoginPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "That code did not work.");
     } finally {
-      setPending(false);
+      setVerifyPending(false);
     }
   }
 
   async function continueWithGithub() {
-    setPending(true);
+    setGithubPending(true);
     setError(null);
     try {
       const result = await authClient.signIn.social({
@@ -118,11 +101,11 @@ function LoginPage() {
       });
       if (result?.error) {
         setError(result.error.message ?? "Could not start GitHub sign-in.");
-        setPending(false);
+        setGithubPending(false);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not start GitHub sign-in.");
-      setPending(false);
+      setGithubPending(false);
     }
   }
 
@@ -168,8 +151,8 @@ function LoginPage() {
                       required
                     />
                   </div>
-                  <Button type="submit" className="h-11 w-full" disabled={pending}>
-                    {pending ? <Loader2 className="animate-spin" /> : <Mail />}
+                  <Button type="submit" className="h-11 w-full" disabled={busy}>
+                    {emailPending ? <Loader2 className="animate-spin" /> : <Mail />}
                     Email me a login code
                   </Button>
                 </form>
@@ -188,8 +171,8 @@ function LoginPage() {
                       required
                     />
                   </div>
-                  <Button type="submit" className="h-11 w-full" disabled={pending}>
-                    {pending ? <Loader2 className="animate-spin" /> : null}
+                  <Button type="submit" className="h-11 w-full" disabled={busy}>
+                    {verifyPending ? <Loader2 className="animate-spin" /> : null}
                     Verify and log in
                   </Button>
                   <Button
@@ -202,7 +185,7 @@ function LoginPage() {
                       setError(null);
                       setInfo(null);
                     }}
-                    disabled={pending}
+                    disabled={busy}
                   >
                     <ArrowLeft />
                     Use a different email
@@ -223,60 +206,11 @@ function LoginPage() {
                 variant="outline"
                 className="h-11 w-full"
                 onClick={continueWithGithub}
-                disabled={pending}
+                disabled={busy}
               >
-                <GithubMark />
+                {githubPending ? <Loader2 className="animate-spin" /> : <GithubMark />}
                 Continue with GitHub
               </Button>
-
-              <details className="group rounded-lg border bg-card/70">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-medium text-foreground/80">
-                  What Patiom asks for when you connect Supabase
-                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
-                </summary>
-                <div className="space-y-3 border-t px-3 py-3 text-xs leading-relaxed text-muted-foreground">
-                  <ScopeRow scope="Projects" access="read">
-                    List your Supabase projects so you can pick one. Patiom only calls
-                    GET /v1/projects; it does not create, delete, or change projects. If
-                    the consent screen shows read+write, the write half is unused.
-                  </ScopeRow>
-                  <ScopeRow scope="Database" access="write">
-                    Install the open-source{" "}
-                    <span className="font-mono text-[11px] text-foreground/75">patiom</span>{" "}
-                    schema once and call its functions when you create, rotate, or
-                    revoke a client. Its SQL only targets that schema; it does not
-                    copy or export application tables.
-                  </ScopeRow>
-                  <ScopeRow scope="Auth" access="write">
-                    Add one Custom OIDC provider so Supabase trusts Patiom&apos;s
-                    short-lived JWTs. Patiom does not read users, passwords, or sessions.
-                  </ScopeRow>
-                  <ScopeRow scope="Secrets" access="optional read">
-                    Read the project&apos;s publishable key. If you don&apos;t grant it,
-                    Patiom asks you to paste the key during setup. It only reads the
-                    publishable entry; secret keys are never stored or used.
-                  </ScopeRow>
-                  <p className="border-t pt-2.5">
-                    We never ask for your database password, service-role key, or user
-                    passwords. Client secrets are generated in your database and never
-                    stored by Patiom.
-                  </p>
-                  <Link
-                    to="/permissions"
-                    className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
-                  >
-                    Full permission notes
-                    <ArrowRight className="size-3" />
-                  </Link>
-                  <span className="mx-2 text-border">·</span>
-                  <a
-                    href="/docs"
-                    className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4"
-                  >
-                    Read the docs
-                  </a>
-                </div>
-              </details>
             </div>
           </div>
 

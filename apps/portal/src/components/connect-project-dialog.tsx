@@ -161,19 +161,44 @@ export function ConnectProjectDialog({
               </p>
             </div>
             <Button asChild>
-              <a href="/api/connect/start">
+              <a href="/connect">
                 Connect Supabase
                 <ArrowRight />
               </a>
             </Button>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              Setup uses Projects read, Database write, and Auth write. Secrets read is
-              optional; without it, you&apos;ll paste the publishable key.
-            </p>
           </div>
         ) : (
           <div className="space-y-4">
-            {available.length > 0 ? (
+            {projects.length === 0 ? (
+              <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed bg-muted/40 p-4">
+                <Database className="size-4 text-muted-foreground" />
+                <div>
+                  <p className="text-sm font-medium">No Supabase projects found</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Create a project in Supabase, then refresh. If you expected a
+                    project here, reconnect the organization.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" asChild>
+                    <a
+                      href="https://supabase.com/dashboard/projects"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open Supabase
+                      <ExternalLink />
+                    </a>
+                  </Button>
+                  <Button variant="outline" size="sm" asChild>
+                    <a href="/connect">Reconnect Supabase</a>
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => router.invalidate()}>
+                    Refresh
+                  </Button>
+                </div>
+              </div>
+            ) : available.length > 0 ? (
               <section>
                 <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
                   Available to connect
@@ -214,7 +239,8 @@ export function ConnectProjectDialog({
               <div className="rounded-lg border border-dashed bg-muted/40 p-4">
                 <p className="text-sm font-medium">All your Supabase projects are connected</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Create another project in Supabase, then refresh this page.
+                  Create another project in Supabase, then refresh. You can also connect
+                  a different organization.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" asChild>
@@ -227,19 +253,17 @@ export function ConnectProjectDialog({
                       <ExternalLink />
                     </a>
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => router.invalidate()}
-                    disabled={pendingRef !== null}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => router.invalidate()}>
                     Refresh
+                  </Button>
+                  <Button variant="ghost" size="sm" asChild>
+                    <a href="/connect">Connect another organization</a>
                   </Button>
                 </div>
               </div>
             )}
 
-            {connected.length > 0 ? (
+            {projects.length > 0 && connected.length > 0 ? (
               <section>
                 <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
                   Connected
@@ -274,46 +298,15 @@ export function ConnectProjectDialog({
               </section>
             ) : null}
 
-            {projects.length === 0 ? (
-              <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed bg-muted/40 p-4">
-                <Database className="size-4 text-muted-foreground" />
-                <div>
-                  <p className="text-sm font-medium">No Supabase projects found</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Create a project in Supabase, then refresh this page.
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" asChild>
-                    <a
-                      href="https://supabase.com/dashboard/projects"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open Supabase
-                      <ExternalLink />
-                    </a>
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => router.invalidate()}>
-                    Refresh
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Setup uses Projects read, Database write, and Auth write. Secrets read is
-              optional; without it, you&apos;ll paste the publishable key.
-            </p>
             <p className="border-t pt-3 text-xs leading-relaxed text-muted-foreground">
               Need another Supabase organization?{" "}
               <a
-                href="/api/connect/start"
+                href="/connect"
                 className="font-medium text-foreground underline underline-offset-4"
               >
                 Connect it
               </a>
-              .
+              . Permission details are shown before you continue.
             </p>
           </div>
         )}

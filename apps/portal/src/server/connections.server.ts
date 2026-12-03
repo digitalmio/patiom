@@ -6,7 +6,7 @@ import {
   type ManagedOrganization,
   type ManagedProject,
 } from "./management.server";
-import { putProject, readProject } from "./control.server";
+import { putProject, readProjectFresh } from "./control.server";
 import type {
   ConnectionRecord,
   ConnectionSummary,
@@ -307,8 +307,16 @@ export async function listManagedProjectsForConnections(
         const token = await connectionAccessToken(connection);
         const projects = await listManagedProjects(token);
         return projects.map((project) => ({ project, connection }));
-      } catch {
+      } catch (error) {
         // A revoked connection should not hide the rest of the account.
+        console.error(
+          JSON.stringify({
+            event: "connection_projects_failed",
+            connectionId: connection.id,
+            orgSlug: connection.orgSlug,
+            message: error instanceof Error ? error.message : String(error),
+          }),
+        );
         return [] as ManagedProjectWithConnection[];
       }
     }),
@@ -329,7 +337,7 @@ export async function findConnectionForProject(
   ref: string,
 ): Promise<ManagedProjectWithConnection> {
   const connections = await listConnections(userId);
-  const record = await readProject(ref);
+  const record = await readProjectFresh(ref);
 
   const ordered = record?.connectionId
     ? [
@@ -366,7 +374,7 @@ export async function claimProjectsForConnection(
   const managed = await listManagedProjects(token);
 
   for (const project of managed) {
-    const record = await readProject(project.ref);
+    const record = await readProjectFresh(project.ref);
     if (!record) continue;
 
     if (record.ownerId === user.id) {

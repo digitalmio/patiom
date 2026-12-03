@@ -78,6 +78,32 @@ function normalizeCached(project: ProjectRecord): ProjectRecord {
   };
 }
 
+async function readProjectFromDb(ref: string): Promise<ProjectRecord | null> {
+  const row = await db()
+    .prepare(`select ${SELECT_COLUMNS} from projects where ref = ?1`)
+    .bind(ref)
+    .first<ProjectRow>();
+  return row ? rowToProject(row) : null;
+}
+
+async function cacheProject(project: ProjectRecord): Promise<void> {
+  await portalEnv()
+    .PROJECTS.put(cacheKey(project.ref), JSON.stringify(project), {
+      expirationTtl: CACHE_TTL_SECONDS,
+    })
+    .catch(() => undefined);
+}
+
+/**
+ * Reads a project straight from D1 and refreshes the cache. Ownership changes
+ * (claiming a pre-auth project) must never be decided from a stale KV entry.
+ */
+export async function readProjectFresh(ref: string): Promise<ProjectRecord | null> {
+  const project = await readProjectFromDb(ref);
+  if (project) await cacheProject(project);
+  return project;
+}
+
 export async function readProject(ref: string): Promise<ProjectRecord | null> {
   const env = portalEnv();
   const cached = await env.PROJECTS.get(cacheKey(ref));
@@ -89,17 +115,7 @@ export async function readProject(ref: string): Promise<ProjectRecord | null> {
     }
   }
 
-  const row = await db()
-    .prepare(`select ${SELECT_COLUMNS} from projects where ref = ?1`)
-    .bind(ref)
-    .first<ProjectRow>();
-  if (!row) return null;
-
-  const project = rowToProject(row);
-  await env.PROJECTS.put(cacheKey(ref), JSON.stringify(project), {
-    expirationTtl: CACHE_TTL_SECONDS,
-  }).catch(() => undefined);
-  return project;
+  return readProjectFresh(ref);
 }
 
 export async function putProject(project: ProjectRecord): Promise<void> {
