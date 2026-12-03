@@ -190,8 +190,8 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
 - The data-plane schema is `patiom` (renamed in place from the original
   `zelko` schema by `0003_patiom_schema.sql`). Client rows and the HMAC pepper
   were preserved.
-- The dashboard lands on a Projects home. Connect projects there; the
-  onboarding page is the picker, not the home.
+- The dashboard lands on a Projects home. Connect projects there; the picker is
+  a dialog on the home, and `/onboarding` redirects to `/`.
 - Control-plane project records live in D1 (`CONTROL_DB`). KV `PROJECTS` is a
   60-second cache. Sessions are still in KV and move to D1 next.
 - Project Settings has the M2M access token lifetime (default 900s, 60–3600s).

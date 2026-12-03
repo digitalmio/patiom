@@ -43,9 +43,9 @@ No proxy. No end-user dashboard. No direct database connection from the API.
    Custom OIDC provider, and connects the publishable key.
 4. Open the project, create an API client, and exchange it for a token.
 
-The onboarding page is the project picker, not the home. The home always has a
-**Connect project** button, even when every Supabase project is already
-connected.
+The projects home is the single place. **Connect project** always opens the
+picker dialog, even when every Supabase project is already connected. The old
+`/onboarding` URL redirects to the home.
 
 ## Status
 

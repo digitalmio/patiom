@@ -25,7 +25,7 @@ function ProjectError() {
         It may belong to another Supabase account, or it has not been connected yet.
       </p>
       <Button asChild>
-        <Link to="/onboarding">Back to projects</Link>
+        <Link to="/">Back to projects</Link>
       </Button>
     </div>
   );

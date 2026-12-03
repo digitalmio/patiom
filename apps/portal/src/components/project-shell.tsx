@@ -105,7 +105,7 @@ function ProjectSwitcher({
                   </Link>
                 ) : (
                   <Link
-                    to="/onboarding"
+                    to="/"
                     onClick={closeMobile}
                     className="flex items-center gap-2"
                   >
