@@ -59,7 +59,7 @@ export async function reserveOtpSend(input: {
   const limits: Limit[] = [
     { bucket: `email-minute:${emailKey}`, windowMs: MINUTE, max: 1 },
     { bucket: `email-hour:${emailKey}`, windowMs: HOUR, max: 5 },
-    { bucket: `email-day:${emailKey}`, windowMs: DAY, max: 10 },
+    { bucket: `email-day:${emailKey}`, windowMs: DAY, max: 50 },
     {
       bucket: "global-hour",
       windowMs: HOUR,

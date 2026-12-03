@@ -112,7 +112,7 @@ only for local development and logs the code instead of sending it.
 Login-code sends are rate limited in D1 (`auth_otp_sends`) before Cloudflare
 Email Service is called:
 
-- per email: 1/minute, 5/hour, 10/day
+- per email: 1/minute, 5/hour, 50/day
 - per IP: 50/hour, 100/day
 - globally: 200/hour and 1000/day by default
 
