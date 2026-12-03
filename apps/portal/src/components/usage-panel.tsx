@@ -118,7 +118,7 @@ export function UsagePanel({
         <AxisDate value={points[points.length - 1]?.date ?? ""} />
       </div>
 
-      <div className="mt-5 grid gap-4 border-t border-white/10 pt-4 sm:grid-cols-4">
+      <div className="mt-5 grid gap-4 border-t border-white/10 pt-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.8fr)]">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/40">Clients</p>
           <p className="mt-1 text-lg font-medium">{clientCount}</p>
@@ -132,14 +132,22 @@ export function UsagePanel({
           <p className="mt-1 text-lg font-medium">{scopeCount}</p>
         </div>
         <div className="min-w-0">
-          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/40">
-            Top client
-          </p>
-          <p className="mt-1 truncate text-sm font-medium">
-            {topClient?.name ?? "—"}
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/40">
+              Top client
+            </p>
             {topClient ? (
-              <span className="ml-1 text-white/40">{topClient.count.toLocaleString()}</span>
+              <span className="shrink-0 font-mono text-[9px] text-white/35">
+                {topClient.count.toLocaleString()} token
+                {topClient.count === 1 ? "" : "s"}
+              </span>
             ) : null}
+          </div>
+          <p
+            className="mt-1 truncate text-sm font-medium"
+            title={topClient?.name ?? undefined}
+          >
+            {topClient?.name ?? "—"}
           </p>
         </div>
       </div>
