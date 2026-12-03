@@ -90,11 +90,11 @@ The project uses asymmetric signing keys. Supabase now accepts Patiom JWTs.
 The OAuth app is configured, its client id/secret are Worker secrets, and the
 dashboard is live at `https://app.patiom.dev`.
 
-Registered redirect:
+Registered redirect (the connect step, not login):
 
 ```
-https://app.patiom.dev/auth/callback
-http://localhost:8788/auth/callback
+https://app.patiom.dev/auth/connect/callback
+http://localhost:8788/auth/connect/callback
 ```
 
 Scopes used by the dashboard:
@@ -105,22 +105,23 @@ Scopes used by the dashboard:
 - auth:read (optional)
 - secrets:read (optional; otherwise paste the publishable key)
 
-The owner signs in with Supabase, picks a project, and Patiom installs the
-schema, adds the Custom OIDC provider, reads the publishable key, and shows the
-client manager. See [dashboard.md](dashboard.md).
+The owner logs in with email OTP or GitHub, connects a Supabase organization,
+picks a project, and Patiom installs the schema, adds the Custom OIDC provider,
+reads the publishable key, and shows the client manager. See [dashboard.md](dashboard.md).
 
 If OAuth cannot get `database:write`/`auth:write`, use `pnpm onboard` with a
 scoped PAT instead.
 
 ### 5. Try the dashboard — next
 
-Open `https://app.patiom.dev/login` and click **Continue with Supabase**.
+Open `https://app.patiom.dev/login` and use email OTP or GitHub, then
+click **Connect project** and approve the Supabase organization.
 
 Expected first run:
 
 1. The project list shows `rtmsptglfwpozzozqthg`.
-2. Opening it claims the POC record for your platform account and moves the two
-   legacy clients to the dashboard owner.
+2. Opening it claims the POC record for your Patiom user and moves the two
+   legacy clients to the derived owner UUID.
 3. The clients page lists them and lets you create, rotate, and revoke.
 4. Integration shows the issuer, JWKS, RLS example, and token/REST curls.
 
@@ -193,7 +194,7 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
 - The dashboard lands on a Projects home. Connect projects there; the picker is
   a dialog on the home, and `/onboarding` redirects to `/`.
 - Control-plane project records live in D1 (`CONTROL_DB`). KV `PROJECTS` is a
-  60-second cache. Sessions are still in KV and move to D1 next.
+  60-second cache. Better Auth users and sessions live in D1; Supabase connections live in D1 too.
 - Project Settings has the M2M access token lifetime (default 900s, 60–3600s).
   Logs reads `patiom.audit`; Analytics reads `patiom_token_stats`.
 - `patiom.run` is the canonical runtime domain: `api.patiom.run`,

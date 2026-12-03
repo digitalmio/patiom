@@ -1,16 +1,29 @@
 export interface SessionUser {
-  /** Supabase platform account id (gotrue_id). */
+  /** Better Auth user id. */
   id: string;
   email: string | null;
   username: string | null;
+  name?: string | null;
+  image?: string | null;
 }
 
-export interface SessionData {
-  user: SessionUser;
+export interface ConnectionRecord {
+  id: string;
+  ownerId: string;
+  orgSlug: string;
   accessToken: string;
   refreshToken: string;
   /** Unix milliseconds. */
   accessExpiresAt: number;
+  scopes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConnectionSummary {
+  id: string;
+  orgSlug: string;
+  createdAt: string;
 }
 
 export interface SupabaseProject {
@@ -33,6 +46,8 @@ export interface ProjectRecord {
   ownerEmail?: string;
   oidcIssuer?: string;
   onboardedAt?: string;
+  /** Supabase Management OAuth connection that can reach this project. */
+  connectionId?: string;
   /** One-time migration from the pre-dashboard project owner. */
   legacyOwnerId?: string;
   /** M2M access-token lifetime in seconds. Default 900. */

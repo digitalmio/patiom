@@ -13,7 +13,8 @@ Postgres connection and never stores customer client secrets.
 
 ```
 Owner → app.patiom.dev
-  Continue with Supabase OAuth → onboard project (schema + OIDC issuer)
+  Email OTP / GitHub login → connect Supabase org (Management OAuth)
+  → onboard project (schema + OIDC issuer)
   → create/rotate/revoke machine clients
   → client rows and hashes stay in the customer's Supabase database
 
@@ -36,7 +37,7 @@ No proxy. No end-user dashboard. No direct database connection from the API.
 
 ## Dashboard flow
 
-1. Sign in at `app.patiom.dev` with Supabase.
+1. Sign in at `app.patiom.dev` with email or GitHub, then connect Supabase.
 2. Land on the **Projects** home. With nothing connected, it explains what
    Patiom will install and offers **Connect project**.
 3. Pick a Supabase project. Patiom installs the `patiom` schema, adds the
@@ -64,14 +65,15 @@ Implemented and locally verified:
   returned `[]` because the policy requires `read:items`
 - **Production admin API verified** at `https://api.patiom.run` with a real
   Supabase user JWT
-- **Owner dashboard** at `https://app.patiom.dev`: Supabase Management API OAuth,
-  project onboarding, client CRUD, integration snippets, billing placeholder
+- **Owner dashboard** at `https://app.patiom.dev`: email OTP / GitHub login
+  (Better Auth + D1), Supabase Management connections, project onboarding,
+  client CRUD, integration snippets, billing placeholder
 - **Public documentation** at `https://patiom.dev/docs`: getting started, token
   endpoint, RLS, API reference, security, self-hosting, troubleshooting
 - **Usage analytics**: per-client `use_count`, `token_issued` audit events,
   dashboard usage panels/charts, and a Logs page from `patiom.audit`
-- **D1 control plane** for owners/projects/events, with a 60-second KV cache for
-  the token endpoint
+- **D1 control plane** for users, sessions, Supabase connections, projects, and
+  events, with a 60-second KV cache for the token endpoint
 - **Configurable M2M token TTL** per project (60–3600s, default 900) with a
   Settings page
 - **Zero-touch `.run` onboarding**: wildcard DNS + route, no per-project custom
@@ -83,7 +85,6 @@ Implemented and locally verified:
 
 Pending:
 
-- Move dashboard sessions from KV to D1
 - Billing (Stripe) and usage metering
 - Custom domains
 - Custom scopes and MCP tool policies
@@ -173,13 +174,13 @@ with an injected fake Supabase RPC.
 
 See [docs/supabase-setup.md](docs/supabase-setup.md) for RLS examples and
 troubleshooting. See [docs/dashboard.md](docs/dashboard.md) for the owner
-console, Management API OAuth, and client CRUD. See
+console, Better Auth login, Management API connections, and client CRUD. See
 [docs/morning.md](docs/morning.md) for the exact next steps, including the
 publishable key and Cloudflare deploy.
 
 ## Onboarding script (PAT fallback)
 
-The dashboard will use Supabase Management API OAuth. Until then, a scoped
+The dashboard uses Supabase Management API OAuth. For CI or recovery, a scoped
 personal access token can install the schema, add the OIDC provider, and fetch
 the publishable key:
 
@@ -216,11 +217,18 @@ pnpm exec wrangler deploy
 Dashboard:
 
 ```sh
-pnpm --filter @patiom/api exec wrangler kv namespace create PATIOM_SESSIONS
 pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_ID
 pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_SECRET
+pnpm --filter @patiom/portal exec wrangler secret put BETTER_AUTH_SECRET
+pnpm --filter @patiom/portal exec wrangler secret put GITHUB_CLIENT_ID
+pnpm --filter @patiom/portal exec wrangler secret put GITHUB_CLIENT_SECRET
 pnpm --filter @patiom/portal run deploy
 ```
+
+The dashboard also needs the `EMAIL` (`send_email`) binding and a verified
+Cloudflare Email Service sending domain. See
+[docs/dashboard.md](docs/dashboard.md) for the GitHub/Supabase OAuth callbacks,
+email vars, and D1 migrations.
 
 Use `run deploy`: bare `pnpm deploy` is pnpm's workspace deploy command. See
 [docs/dashboard.md](docs/dashboard.md) for the OAuth app redirect URIs and
@@ -262,13 +270,13 @@ on a cache miss. The dashboard writes both on onboarding and settings changes.
   credential. High-entropy secrets plus the token endpoint rate limit protect
   it. A per-tenant shared secret or Edge Function is the hardening step.
 - `sub` is a UUID, so `auth.uid()` works. For dashboard-created clients it is
-  the owner's Supabase platform account id; custom claims drive `auth.jwt()`
-  policies.
+  a stable UUID derived from the Patiom user id; custom claims drive
+  `auth.jwt()` policies.
 - The admin API trusts only the customer's Supabase Auth JWTs verified against
   the project JWKS.
-- The dashboard stores OAuth access/refresh tokens in KV, server-side only. It
-  never requests or stores a service-role key, and it never persists a client
-  secret after the one-time display.
+- The dashboard stores Supabase Management access/refresh tokens in D1
+  (`connections`), server-side only. It never requests or stores a service-role
+  key, and it never persists a client secret after the one-time display.
 - Dashboard client CRUD runs the existing security-definer RPCs through the
   Management API SQL endpoint with `request.jwt.claims` set to the owner id.
   The customer's database remains the source of truth.
@@ -299,9 +307,9 @@ docs                 Supabase setup, dashboard, architecture notes
 ## Roadmap
 
 1. ~~Deploy and verify against a real Supabase project.~~
-2. ~~Owner dashboard with Continue with Supabase, project onboarding, and
-   client management.~~
+2. ~~Owner dashboard with email/GitHub login, Supabase connections, project
+   onboarding, and client management.~~
 3. Add three design partners and validate the onboarding flow with real users.
 4. Stripe plans and usage gating.
 5. Custom scopes and MCP tool policies.
-6. Move sessions to D1; add usage/billing rollups and key rotation.
+6. Add usage/billing rollups and key rotation.

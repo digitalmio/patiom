@@ -17,10 +17,12 @@ import type { ProjectSummary } from "@/server/types";
 
 export function ConnectProjectDialog({
   projects,
+  hasConnection,
   open,
   onOpenChange,
 }: {
   projects: ProjectSummary[];
+  hasConnection: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -148,6 +150,27 @@ export function ConnectProjectDialog({
               </Button>
             </div>
           </form>
+        ) : !hasConnection ? (
+          <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed bg-muted/40 p-5">
+            <Database className="size-4 text-muted-foreground" />
+            <div>
+              <p className="text-sm font-medium">Connect your Supabase account</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Patiom needs permission to list your Supabase projects. You can connect
+                more than one organization later.
+              </p>
+            </div>
+            <Button asChild>
+              <a href="/api/connect/start">
+                Connect Supabase
+                <ArrowRight />
+              </a>
+            </Button>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              Setup uses Projects read, Database write, and Auth write. Secrets read is
+              optional; without it, you&apos;ll paste the publishable key.
+            </p>
+          </div>
         ) : (
           <div className="space-y-4">
             {available.length > 0 ? (
@@ -281,6 +304,16 @@ export function ConnectProjectDialog({
             <p className="text-xs leading-relaxed text-muted-foreground">
               Setup uses Projects read, Database write, and Auth write. Secrets read is
               optional; without it, you&apos;ll paste the publishable key.
+            </p>
+            <p className="border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+              Need another Supabase organization?{" "}
+              <a
+                href="/api/connect/start"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Connect it
+              </a>
+              .
             </p>
           </div>
         )}

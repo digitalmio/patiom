@@ -26,11 +26,13 @@ interface ProjectRow {
   onboarded_at: string | null;
   legacy_owner_id: string | null;
   access_token_ttl_seconds: number | null;
+  connection_id: string | null;
 }
 
 const SELECT_COLUMNS = `
   ref, owner_id, supabase_url, publishable_key, issuer_base, status, created_at,
-  owner_email, oidc_issuer, onboarded_at, legacy_owner_id, access_token_ttl_seconds
+  owner_email, oidc_issuer, onboarded_at, legacy_owner_id, access_token_ttl_seconds,
+  connection_id
 `;
 
 const CACHE_TTL_SECONDS = 60;
@@ -55,6 +57,7 @@ function rowToProject(row: ProjectRow): ProjectRecord {
     ...(row.oidc_issuer ? { oidcIssuer: row.oidc_issuer } : {}),
     ...(row.onboarded_at ? { onboardedAt: row.onboarded_at } : {}),
     ...(row.legacy_owner_id ? { legacyOwnerId: row.legacy_owner_id } : {}),
+    ...(row.connection_id ? { connectionId: row.connection_id } : {}),
   };
 }
 
@@ -110,8 +113,8 @@ export async function putProject(project: ProjectRecord): Promise<void> {
       `insert into projects (
         ref, owner_id, supabase_url, publishable_key, issuer_base, status,
         created_at, owner_email, oidc_issuer, onboarded_at, legacy_owner_id,
-        access_token_ttl_seconds
-      ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+        access_token_ttl_seconds, connection_id
+      ) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
       on conflict(ref) do update set
         owner_id = excluded.owner_id,
         supabase_url = excluded.supabase_url,
@@ -122,7 +125,8 @@ export async function putProject(project: ProjectRecord): Promise<void> {
         oidc_issuer = excluded.oidc_issuer,
         onboarded_at = excluded.onboarded_at,
         legacy_owner_id = excluded.legacy_owner_id,
-        access_token_ttl_seconds = excluded.access_token_ttl_seconds`,
+        access_token_ttl_seconds = excluded.access_token_ttl_seconds,
+        connection_id = excluded.connection_id`,
     )
     .bind(
       normalized.ref,
@@ -137,6 +141,7 @@ export async function putProject(project: ProjectRecord): Promise<void> {
       normalized.onboardedAt ?? null,
       normalized.legacyOwnerId ?? null,
       normalized.accessTokenTtlSeconds,
+      normalized.connectionId ?? null,
     )
     .run();
 

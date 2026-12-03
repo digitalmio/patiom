@@ -8,14 +8,26 @@ import schema0006 from "../../../../packages/schema/sql/0006_audit_events.sql?ra
 import {
   ensureOidcProvider,
   getPublishableKey,
-  listManagedProjects,
   runQuery,
   type ManagedProject,
 } from "./management.server";
+import {
+  connectionAccessToken,
+  findConnectionForProject,
+  getOwnedConnection,
+  listConnections,
+  listManagedProjectsForConnections,
+} from "./connections.server";
 import { listProjectRecords, putProject, readProject } from "./control.server";
 import { portalEnv } from "./runtime.server";
 import { decodeJwtPayload, requireSession } from "./session.server";
-import type { ProjectDetail, ProjectRecord, ProjectSummary, SessionUser } from "./types";
+import type {
+  ConnectionSummary,
+  ProjectDetail,
+  ProjectRecord,
+  ProjectSummary,
+  SessionUser,
+} from "./types";
 
 const REF_RE = /^[a-z]{20}$/;
 
@@ -28,14 +40,20 @@ export function assertRef(ref: string): string {
   return ref;
 }
 
+export interface ProjectAccess {
+  user: SessionUser;
+  project: ProjectRecord;
+  accessToken: string;
+}
+
 /**
- * Loads a project and enforces ownership. Unclaimed records (the original POC
- * project) are adopted by the first signed-in owner.
+ * Loads a project and enforces ownership. Projects are linked to a Supabase
+ * Management connection, so access also depends on that connection being
+ * owned by the signed-in Patiom user.
  */
 export async function requireOwnedProject(
   ref: string,
   user: SessionUser,
-  managedRefs?: Set<string>,
 ): Promise<ProjectRecord> {
   assertRef(ref);
   const project = await readProject(ref);
@@ -43,16 +61,19 @@ export async function requireOwnedProject(
   if (project.ownerId && project.ownerId !== user.id) {
     throw new Error("Project not found.");
   }
-  if (!project.ownerId) {
-    // The original POC record predates ownership. Claim it only after
-    // confirming the signed-in Supabase account can see the project.
-    if (!managedRefs?.has(ref)) throw new Error("Project not found.");
-    project.ownerId = user.id;
-    project.ownerEmail = user.email ?? undefined;
-    project.accessTokenTtlSeconds = project.accessTokenTtlSeconds ?? 900;
-    await putProject(project);
-  }
+  if (!project.ownerId) throw new Error("Project not found.");
   return project;
+}
+
+export async function requireProjectAccess(ref: string): Promise<ProjectAccess> {
+  const session = await requireSession();
+  const project = await requireOwnedProject(ref, session.user);
+  if (!project.connectionId) {
+    throw new Error("Reconnect Supabase before managing this project.");
+  }
+  const connection = await getOwnedConnection(project.connectionId, session.user.id);
+  const accessToken = await connectionAccessToken(connection);
+  return { user: session.user, project, accessToken };
 }
 
 export function toSummary(
@@ -77,23 +98,26 @@ export function toSummary(
 
 export async function getProjectsImpl(): Promise<ProjectSummary[]> {
   const session = await requireSession();
+  const connections = await listConnections(session.user.id);
   const [managed, records] = await Promise.all([
-    listManagedProjects(session.accessToken),
+    listManagedProjectsForConnections(connections),
     listProjectRecords(),
   ]);
-  const byRef = new Map(managed.map((project) => [project.ref, project]));
+
+  const managedByRef = new Map(managed.map((row) => [row.project.ref, row]));
+  const recordsByRef = new Map(records.map((record) => [record.ref, record]));
   const result: ProjectSummary[] = [];
 
-  for (const project of managed) {
-    const record = records.find((row) => row.ref === project.ref);
+  for (const row of managed) {
+    const record = recordsByRef.get(row.project.ref);
     if (record && record.ownerId && record.ownerId !== session.user.id) continue;
     result.push({
-      ref: project.ref,
-      name: project.name,
-      region: project.region,
-      status: record?.status ?? project.status.toLowerCase(),
+      ref: row.project.ref,
+      name: row.project.name,
+      region: row.project.region,
+      status: record?.status ?? row.project.status.toLowerCase(),
       registered: Boolean(record),
-      issuer: issuerFor(project.ref),
+      issuer: issuerFor(row.project.ref),
       owner: record?.ownerId === session.user.id,
       clientCount: 0,
       revokedCount: 0,
@@ -103,23 +127,27 @@ export async function getProjectsImpl(): Promise<ProjectSummary[]> {
   }
 
   for (const record of records) {
-    if (byRef.has(record.ref)) continue;
-    if (record.ownerId && record.ownerId !== session.user.id) continue;
+    if (managedByRef.has(record.ref)) continue;
+    if (record.ownerId !== session.user.id) continue;
     result.push(toSummary(record, undefined, session.user));
   }
 
   const { getProjectMetricsForSession } = await import("./clients.server");
-  const recordsByRef = new Map(records.map((record) => [record.ref, record]));
   await Promise.all(
     result
       .filter((project) => project.registered)
       .map(async (project) => {
+        const row = managedByRef.get(project.ref);
         const record = recordsByRef.get(project.ref);
-        if (!record) return;
+        if (!row || !record) return;
         try {
-          Object.assign(project, await getProjectMetricsForSession(session, record));
+          const accessToken = await connectionAccessToken(row.connection);
+          Object.assign(
+            project,
+            await getProjectMetricsForSession(accessToken, session.user, record),
+          );
         } catch {
-          // Leave zeroed metrics if the project is not ready yet.
+          // Leave zeroed metrics if the connection or project is not ready.
         }
       }),
   );
@@ -130,11 +158,18 @@ export async function getProjectsImpl(): Promise<ProjectSummary[]> {
   });
 }
 
+export async function getConnectionsImpl(): Promise<ConnectionSummary[]> {
+  const session = await requireSession();
+  const { listConnectionSummaries } = await import("./connections.server");
+  return listConnectionSummaries(session.user.id);
+}
+
 async function registerProject(
   ref: string,
   publishableKey: string,
-  session: Awaited<ReturnType<typeof requireSession>>,
+  user: SessionUser,
   issuer: string,
+  connectionId: string,
 ): Promise<ProjectRecord> {
   const existing = await readProject(ref);
   const project: ProjectRecord = {
@@ -144,11 +179,12 @@ async function registerProject(
     issuerBase: portalEnv().ISSUER_BASE,
     status: "ready",
     createdAt: existing?.createdAt ?? new Date().toISOString(),
-    ownerId: existing?.ownerId ?? session.user.id,
-    ownerEmail: existing?.ownerEmail ?? session.user.email ?? undefined,
+    ownerId: existing?.ownerId ?? user.id,
+    ownerEmail: existing?.ownerEmail ?? user.email ?? undefined,
     oidcIssuer: issuer,
     onboardedAt: new Date().toISOString(),
     accessTokenTtlSeconds: existing?.accessTokenTtlSeconds ?? 900,
+    connectionId,
   };
   await putProject(project);
   return project;
@@ -183,9 +219,8 @@ export async function onboardProjectImpl(ref: string): Promise<{
   const session = await requireSession();
   assertRef(ref);
 
-  const managed = await listManagedProjects(session.accessToken);
-  const project = managed.find((row) => row.ref === ref);
-  if (!project) throw new Error("That project is not available to this Supabase account.");
+  const { connection } = await findConnectionForProject(session.user.id, ref);
+  const accessToken = await connectionAccessToken(connection);
 
   const issuer = issuerFor(ref);
   const discovery = await fetch(`${issuer}/.well-known/openid-configuration`, {
@@ -198,12 +233,12 @@ export async function onboardProjectImpl(ref: string): Promise<{
   }
 
   await runQuery(
-    session.accessToken,
+    accessToken,
     ref,
     `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}\n\n${schema0005}\n\n${schema0006}`,
   );
-  const oidc = await ensureOidcProvider(session.accessToken, ref, issuer);
-  const publishableKey = await getPublishableKey(session.accessToken, ref);
+  const oidc = await ensureOidcProvider(accessToken, ref, issuer);
+  const publishableKey = await getPublishableKey(accessToken, ref);
   if (!publishableKey) {
     // The OAuth app may not have secrets:read. Schema and OIDC are installed;
     // ask the owner to paste the publishable key instead of blocking setup.
@@ -216,7 +251,7 @@ export async function onboardProjectImpl(ref: string): Promise<{
     };
   }
 
-  await registerProject(ref, publishableKey, session, issuer);
+  await registerProject(ref, publishableKey, session.user, issuer, connection.id);
   return {
     ref,
     issuer,
@@ -233,10 +268,7 @@ export async function completeOnboardingImpl(data: {
   const session = await requireSession();
   assertRef(data.ref);
 
-  const managed = await listManagedProjects(session.accessToken);
-  if (!managed.some((row) => row.ref === data.ref)) {
-    throw new Error("That project is not available to this Supabase account.");
-  }
+  const { connection } = await findConnectionForProject(session.user.id, data.ref);
 
   const publishableKey = normalizePublishableKey(data.publishableKey);
   const supabaseUrl = `https://${data.ref}.supabase.co`;
@@ -260,7 +292,7 @@ export async function completeOnboardingImpl(data: {
   }
 
   const issuer = issuerFor(data.ref);
-  await registerProject(data.ref, publishableKey, session, issuer);
+  await registerProject(data.ref, publishableKey, session.user, issuer, connection.id);
   return { ref: data.ref, issuer, publishableKey };
 }
 
@@ -297,14 +329,12 @@ export async function checkIssuerImpl(ref: string): Promise<{
 }
 
 export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
-  const session = await requireSession();
-  const managed = await listManagedProjects(session.accessToken);
-  const project = await requireOwnedProject(
-    ref,
-    session.user,
-    new Set(managed.map((row) => row.ref)),
-  );
-  const managedProject = managed.find((row) => row.ref === ref);
+  const { user, project, accessToken } = await requireProjectAccess(ref);
+
+  const managed = await listManagedProjectsForConnections(
+    await listConnections(user.id),
+  ).catch(() => []);
+  const managedProject = managed.find((row) => row.project.ref === ref)?.project;
 
   const {
     adoptLegacyClients,
@@ -312,11 +342,11 @@ export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
     getTokenStatsForProject,
     listClientsForProject,
   } = await import("./clients.server");
-  await adoptLegacyClients(session, project).catch(() => undefined);
+  await adoptLegacyClients(accessToken, user, project).catch(() => undefined);
   const [clients, stats, stats7] = await Promise.all([
-    listClientsForProject(session, project),
-    getTokenStatsForProject(session, project, 30).catch(() => emptyTokenStats),
-    getTokenStatsForProject(session, project, 7).catch(() => emptyTokenStats),
+    listClientsForProject(accessToken, user, project),
+    getTokenStatsForProject(accessToken, user, project, 30).catch(() => emptyTokenStats),
+    getTokenStatsForProject(accessToken, user, project, 7).catch(() => emptyTokenStats),
   ]);
   const activeClients = clients.filter((client) => !client.revokedAt);
 
@@ -327,7 +357,7 @@ export async function getProjectImpl(ref: string): Promise<ProjectDetail> {
     status: project.status,
     registered: true,
     issuer: issuerFor(project.ref),
-    owner: project.ownerId === session.user.id,
+    owner: project.ownerId === user.id,
     supabaseUrl: project.supabaseUrl,
     publishableKey: project.publishableKey,
     createdAt: project.createdAt,

@@ -1,29 +1,47 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useRouter,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, Database, Plus, RefreshCw } from "lucide-react";
+import { ArrowRight, CheckCircle2, Database, Plus, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ConnectProjectDialog } from "@/components/connect-project-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getProjects } from "@/server/projects";
+import { getConnections, getProjects } from "@/server/projects";
 
 export const Route = createFileRoute("/")({
-  loader: async () => ({ projects: await getProjects() }),
+  loader: async () => ({
+    projects: await getProjects(),
+    connections: await getConnections(),
+  }),
   component: ProjectsHome,
 });
 
 function ProjectsHome() {
   const { session } = Route.useRouteContext();
-  const { projects } = Route.useLoaderData();
+  const { projects, connections } = Route.useLoaderData();
+  const search = useRouterState({ select: (state) => state.location.search }) as Record<
+    string,
+    unknown
+  >;
+  const connectedOrg =
+    typeof search.connected === "string" ? search.connected : undefined;
+  const connectError =
+    typeof search.connect_error === "string" ? search.connect_error : undefined;
   const router = useRouter();
   const [connectOpen, setConnectOpen] = useState(false);
+  const hasConnection = connections.length > 0;
 
   if (!session) return null;
 
   const connected = projects.filter((project) => project.registered);
   const available = projects.filter((project) => !project.registered);
-  const noSupabaseProjects = projects.length === 0;
+  const noSupabaseProjects = hasConnection && projects.length === 0;
   const totalClients = connected.reduce((sum, project) => sum + project.clientCount, 0);
   const totalTokens = connected.reduce((sum, project) => sum + project.tokens7d, 0);
   const totalActive = connected.reduce((sum, project) => sum + project.activeClients7d, 0);
@@ -52,6 +70,20 @@ function ProjectsHome() {
           </Button>
         </div>
       </div>
+
+      {connectedOrg ? (
+        <Alert className="mt-6">
+          <CheckCircle2 />
+          <AlertDescription>
+            Connected Supabase organization <span className="font-mono">{connectedOrg}</span>.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {connectError ? (
+        <Alert variant="destructive" className="mt-6">
+          <AlertDescription>{connectError}</AlertDescription>
+        </Alert>
+      ) : null}
 
       {connected.length > 0 ? (
         <div className="mt-8 overflow-hidden rounded-xl border border-white/10 bg-night p-5 text-white sm:p-6">
@@ -91,28 +123,44 @@ function ProjectsHome() {
             </span>
             <div>
               <p className="text-base font-medium">
-                {noSupabaseProjects
-                  ? "No Supabase projects found"
-                  : "No projects connected yet"}
+                {!hasConnection
+                  ? "Connect your Supabase account"
+                  : noSupabaseProjects
+                    ? "No Supabase projects found"
+                    : "No projects connected yet"}
               </p>
               <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                {noSupabaseProjects
-                  ? "Create a project in the Supabase dashboard, then refresh this page."
-                  : "Patiom installs a small schema, adds a Custom OIDC provider, and lets you issue short-lived machine tokens."}
+                {!hasConnection
+                  ? "Patiom needs permission to list your Supabase projects. You can connect more than one organization later."
+                  : noSupabaseProjects
+                    ? "Create a project in the Supabase dashboard, then refresh this page."
+                    : "Patiom installs a small schema, adds a Custom OIDC provider, and lets you issue short-lived machine tokens."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {noSupabaseProjects ? (
+              {!hasConnection ? (
                 <Button asChild>
-                  <a
-                    href="https://supabase.com/dashboard/projects"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open Supabase
+                  <a href="/api/connect/start">
+                    Connect Supabase
                     <ArrowRight />
                   </a>
                 </Button>
+              ) : noSupabaseProjects ? (
+                <>
+                  <Button asChild>
+                    <a
+                      href="https://supabase.com/dashboard/projects"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open Supabase
+                      <ArrowRight />
+                    </a>
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <a href="/api/connect/start">Reconnect Supabase</a>
+                  </Button>
+                </>
               ) : (
                 <Button onClick={() => setConnectOpen(true)}>
                   <Plus />
@@ -185,6 +233,7 @@ function ProjectsHome() {
 
       <ConnectProjectDialog
         projects={projects}
+        hasConnection={hasConnection}
         open={connectOpen}
         onOpenChange={setConnectOpen}
       />

@@ -96,13 +96,16 @@ pnpm exec wrangler deploy`}
 
       <h2>4. Deploy the dashboard</h2>
       <p>
-        Create a Supabase OAuth app and a KV namespace for sessions:
+        Create the GitHub and Supabase OAuth apps, add a
+        <code>send_email</code> binding for Cloudflare Email Service, and set the
+        dashboard secrets:
       </p>
       <CodeBlock
         title="Dashboard worker"
         language="bash"
-        code={`pnpm --filter @patiom/api exec wrangler kv namespace create PATIOM_SESSIONS
-
+        code={`pnpm --filter @patiom/portal exec wrangler secret put BETTER_AUTH_SECRET
+pnpm --filter @patiom/portal exec wrangler secret put GITHUB_CLIENT_ID
+pnpm --filter @patiom/portal exec wrangler secret put GITHUB_CLIENT_SECRET
 pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_ID
 pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_SECRET
 
@@ -111,8 +114,9 @@ pnpm --filter @patiom/portal run deploy`}
       <p>
         Use <code>run deploy</code>: bare <code>pnpm deploy</code> is pnpm&apos;s workspace
         deploy command. The dashboard needs the <code>CONTROL_DB</code> D1 binding,
-        the <code>PROJECTS</code> cache, and the <code>SESSIONS</code> KV binding. See{" "}
-        <a href="/docs/connect">Connect Supabase</a> for the OAuth scopes.
+        the <code>PROJECTS</code> cache, and the <code>EMAIL</code> binding. See{" "}
+        <a href="/docs/connect">Connect Supabase</a> for the OAuth scopes, and set
+        <code>AUTH_EMAIL_FROM</code> to a verified Cloudflare Email Service sender.
       </p>
 
       <h2>Environment</h2>
@@ -134,7 +138,7 @@ pnpm --filter @patiom/portal run deploy`}
             <td>
               <code>CONTROL_DB</code> (D1)
             </td>
-            <td>API and dashboard. Owners, projects, events, sessions.</td>
+            <td>API and dashboard. Users, sessions, connections, projects, events.</td>
           </tr>
           <tr>
             <td>
@@ -144,15 +148,27 @@ pnpm --filter @patiom/portal run deploy`}
           </tr>
           <tr>
             <td>
-              <code>SESSIONS</code> (KV)
+              <code>EMAIL</code> (send_email)
             </td>
-            <td>Dashboard. OAuth sessions.</td>
+            <td>Dashboard. Sends email OTP login codes.</td>
+          </tr>
+          <tr>
+            <td>
+              <code>BETTER_AUTH_SECRET</code>
+            </td>
+            <td>Dashboard secret. Signs session and connect state cookies.</td>
+          </tr>
+          <tr>
+            <td>
+              <code>GITHUB_CLIENT_ID</code> / <code>GITHUB_CLIENT_SECRET</code>
+            </td>
+            <td>Dashboard secrets. GitHub login.</td>
           </tr>
           <tr>
             <td>
               <code>SUPABASE_OAUTH_CLIENT_ID</code>
             </td>
-            <td>Dashboard secret.</td>
+            <td>Dashboard secret. Connecting Supabase organizations.</td>
           </tr>
           <tr>
             <td>
@@ -189,7 +205,9 @@ pnpm dev:portal`}
       />
       <p>
         Put the OAuth client id and secret in <code>apps/portal/.dev.vars</code> and
-        register <code>http://localhost:8788/auth/callback</code> on the OAuth app.
+        register <code>http://localhost:8788/auth/connect/callback</code> on the Supabase
+        OAuth app and <code>http://localhost:8788/api/auth/callback/github</code> on
+        the GitHub OAuth app.
       </p>
 
       <h2>Checks</h2>

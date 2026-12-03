@@ -9,6 +9,9 @@
   },
   "vars": {
     "DASHBOARD_URL": "https://app.patiom.dev",
+    "BETTER_AUTH_URL": "https://app.patiom.dev",
+    "AUTH_EMAIL_FROM": "login@tx.patiom.dev",
+    "AUTH_EMAIL_NAME": "Patiom",
     "ISSUER_BASE": "patiom.run",
     "API_BASE": "https://api.patiom.run"
   },
@@ -17,9 +20,11 @@
       "binding": "PROJECTS",
       "id": "dd2040bbf72448f091c924dc55d78faf"
     },
+  ],
+  "send_email": [
     {
-      "binding": "SESSIONS",
-      "id": "3de084568fca418d9262d013fdfa4568"
+      "name": "EMAIL",
+      "remote": true
     }
   ],
   "d1_databases": [

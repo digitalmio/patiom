@@ -68,6 +68,26 @@ export async function listManagedProjects(accessToken: string): Promise<ManagedP
   }));
 }
 
+export interface ManagedOrganization {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export async function listManagedOrganizations(
+  accessToken: string,
+): Promise<ManagedOrganization[]> {
+  const organizations = await managementJson<ManagedOrganization[]>(
+    accessToken,
+    "/organizations",
+  );
+  return (organizations ?? []).map((organization) => ({
+    id: organization.id,
+    slug: organization.slug,
+    name: organization.name,
+  }));
+}
+
 export async function runQuery<T = unknown>(
   accessToken: string,
   ref: string,

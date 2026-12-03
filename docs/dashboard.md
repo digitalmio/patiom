@@ -10,20 +10,23 @@ machine credentials.
 
 ## Sign-in
 
-The dashboard uses Supabase **Management API OAuth** (authorization code +
-PKCE). It does not ask for a database password, a service-role key, or a
-personal access token.
+Patiom has its own account system. The dashboard uses **Better Auth** with D1
+for users and sessions:
+
+- **Email OTP** via Cloudflare Email Service (6 digits, 5 minutes).
+- **GitHub OAuth**, with account linking by verified email.
+- Sessions live in the `control_db.session` table. No dashboard session data
+  lives in KV.
 
 ```
-GET  /api/auth/start     → https://api.supabase.com/v1/oauth/authorize
-GET  /auth/callback      → exchange code, read the org identity, create session
-POST /api/auth/signout   → delete session
+*   /api/auth/*                 Better Auth (email OTP, GitHub, session)
+GET /api/connect/start          Supabase Management OAuth consent
+GET /auth/connect/callback      exchange code, store a connection
 ```
 
-The session id is a random value in an `HttpOnly`, `SameSite=Lax` cookie. The
-access and refresh tokens live in the `SESSIONS` KV namespace, keyed by that
-id, and are refreshed when the access token is close to expiry. Tokens are
-never sent to the browser.
+Connecting Supabase is a separate step from logging in. One Patiom user can
+connect several Supabase organizations, and each organization's Management
+tokens live in its own `connections` row. Tokens are never sent to the browser.
 
 ## Supabase OAuth app
 
@@ -32,8 +35,8 @@ Create it under **Organization Settings → OAuth Apps**.
 ```
 Name:          Patiom
 Website:       https://patiom.dev
-Redirect URIs: https://app.patiom.dev/auth/callback
-               http://localhost:8788/auth/callback
+Redirect URIs: https://app.patiom.dev/auth/connect/callback
+               http://localhost:8788/auth/connect/callback
 Scopes:        projects:read
                database:write
                auth:write
@@ -48,20 +51,34 @@ pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_ID
 pnpm --filter @patiom/portal exec wrangler secret put SUPABASE_OAUTH_CLIENT_SECRET
 ```
 
+The GitHub OAuth app uses:
+
+```
+Callback: https://app.patiom.dev/api/auth/callback/github
+Local:    http://localhost:8788/api/auth/callback/github
+```
+
 ## Bindings
 
 `apps/portal/wrangler.jsonc` binds:
 
 | Binding | Purpose |
 |---|---|
-| `CONTROL_DB` | D1 database: `owners`, `projects`, `events`, `sessions` (sessions move here next) |
+| `CONTROL_DB` | D1 database: Better Auth users/sessions, `connections`, `projects`, `events` |
 | `PROJECTS` | 60-second read-through cache for `project:<ref>` records |
-| `SESSIONS` | Dashboard OAuth sessions (temporary; D1 sessions next) |
+| `EMAIL` | Cloudflare Email Service `send_email` binding for login codes |
 | `DASHBOARD_URL` | Canonical dashboard origin |
 | `ISSUER_BASE` | Runtime issuer base (`patiom.run`) |
 | `API_BASE` | Admin API origin (`api.patiom.run`) |
 
-Create D1 and apply the schema:
+The schema is in `packages/control/migrations`:
+
+- `0001_control.sql` — projects, events, legacy owners/sessions
+- `0002_better_auth.sql` — `user`, `session`, `account`, `verification`
+- `0003_connections.sql` — Supabase Management connections
+- `0004_legacy_projects.sql` — marks pre-auth projects as claimable
+
+Create D1 and apply migrations:
 
 ```sh
 pnpm --filter @patiom/api exec wrangler d1 create patiom-control
@@ -69,28 +86,55 @@ pnpm --filter @patiom/api exec wrangler d1 migrations apply patiom-control --rem
 ```
 
 Put the database id into both `apps/api/wrangler.jsonc` and
-`apps/portal/wrangler.jsonc`. The `PROJECTS` KV namespace is only a cache now;
-D1 is the source of truth. D1 has no PostgREST/Data API surface.
+`apps/portal/wrangler.jsonc`. D1 is the source of truth; the `PROJECTS` KV
+namespace is only a cache. D1 has no PostgREST/Data API surface.
 
-Create the sessions namespace once:
+## Auth secrets and email
 
 ```sh
-pnpm --filter @patiom/api exec wrangler kv namespace create PATIOM_SESSIONS
+pnpm --filter @patiom/portal exec wrangler secret put BETTER_AUTH_SECRET
+pnpm --filter @patiom/portal exec wrangler secret put GITHUB_CLIENT_ID
+pnpm --filter @patiom/portal exec wrangler secret put GITHUB_CLIENT_SECRET
 ```
 
-Put the id into `apps/portal/wrangler.jsonc`. Sessions move to D1 in a separate
-step.
+Set `AUTH_EMAIL_FROM` (for example `login@tx.patiom.dev`) and
+`AUTH_EMAIL_NAME` (`Patiom`) as Worker vars. The sending domain must be
+onboarded in **Cloudflare → Email Service → Email Sending**. On the Workers
+Free plan, Cloudflare only delivers to verified destination addresses; use a
+paid plan for arbitrary design-partner emails.
+
+The OTP is stored hashed in D1. Do not set `AUTH_DEV_OTP` in production; it is
+only for local development and logs the code instead of sending it.
+
+## Connecting Supabase
+
+When an owner clicks **Connect project**:
+
+1. `/api/connect/start` requires a Patiom session and redirects to Supabase
+   Management OAuth with PKCE.
+2. Supabase lets the owner pick an organization.
+3. `/auth/connect/callback` exchanges the code, derives the organization slug
+   from the projects the grant can see, and upserts a `connections` row.
+4. Pre-auth project records that belong to that organization are claimed by
+   the signed-in user. Existing clients are reassigned from the legacy owner
+   id to a UUID derived from the Patiom user id.
+
+The dashboard then lists projects across every connection. A project record
+stores `connection_id`, and every Management API call uses that connection's
+access token, refreshing it when needed.
 
 ## Onboarding
 
 When an owner clicks **Set up** on a project:
 
-1. The portal verifies the project is visible to the OAuth grant.
+1. The portal verifies the project is visible to one of the owner's
+   connections.
 2. It checks that `https://<ref>.<ISSUER_BASE>` serves OIDC discovery.
 3. It runs `0003_patiom_schema.sql`, `0001_patiom.sql`,
-   `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`, and
-   `0005_client_usage.sql` through `POST /v1/projects/{ref}/database/query`.
-   `0003` renames an existing `zelko` schema in place and preserves data.
+   `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`,
+   `0005_client_usage.sql`, and `0006_audit_events.sql` through
+   `POST /v1/projects/{ref}/database/query`. `0003` renames an existing
+   `zelko` schema in place and preserves data.
 4. It adds `https://<ref>.<ISSUER_BASE>` as a Custom OIDC provider via
    `POST /v1/projects/{ref}/config/auth/third-party-auth`.
 5. It reads the publishable key from `/v1/projects/{ref}/api-keys`.
@@ -118,7 +162,7 @@ existing `public.patiom_*` RPC:
 ```sql
 with cfg as materialized (
   select set_config('request.jwt.claims',
-    '{"sub":"<platform-owner-uuid>","role":"authenticated"}', false) as claims
+    '{"sub":"<patiom-user-uuid>","role":"authenticated"}', false) as claims
 )
 select q.*
 from cfg
@@ -128,22 +172,22 @@ cross join lateral (
 ) q;
 ```
 
-`auth.uid()` therefore returns the owner's **Supabase platform account id**.
-`0002_owner_ids.sql` drops the old foreign key from `patiom.clients.user_id` to
-`auth.users(id)` so these ids are valid owners. Projects migrated from the
-original `zelko` schema keep temporary `public.zelko_*` aliases until
-`0004_drop_zelko_aliases.sql` is applied after the deploy. Client rows, hashes, and
-secrets still live only in the customer's database. The portal never stores a
-client secret after the one-time display.
+`auth.uid()` therefore returns a stable UUID derived from the **Patiom user
+id**, not a Supabase platform account id. `0002_owner_ids.sql` drops the old
+foreign key from `patiom.clients.user_id` to `auth.users(id)` so these ids are
+valid owners. Projects migrated from the original `zelko` schema keep temporary
+`public.zelko_*` aliases until `0004_drop_zelko_aliases.sql` is applied after
+the deploy. Client rows, hashes, and secrets still live only in the customer's
+database. The portal never stores a client secret after the one-time display.
 
 Clients created by the older admin API (project user JWTs) keep working at the
 token endpoint. A project record may carry a `legacyOwnerId`; the first visit
-reassigns those rows to the platform owner so they appear in the dashboard.
+reassigns those rows to the Patiom user UUID so they appear in the dashboard.
 
 The two ownership paths are separate by design:
 
-- **Dashboard clients** are owned by the Supabase platform account. They are
-  intended for the app owner's own machine integrations, one per customer.
+- **Dashboard clients** are owned by the Patiom user. They are intended for
+  the app owner's own machine integrations, one per customer.
 - **Admin API clients** are owned by the signed-in project auth user. They are
   intended for apps that let each end-customer create their own credentials.
 
@@ -165,22 +209,31 @@ The API Worker must **not** own `*.patiom.dev/*`: that route would swallow
 
 ## Local development
 
-Put the OAuth client credentials in `apps/portal/.dev.vars`:
+Put the auth and OAuth values in `apps/portal/.dev.vars`:
 
 ```sh
+BETTER_AUTH_URL=http://localhost:8788
+BETTER_AUTH_SECRET=...
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
 SUPABASE_OAUTH_CLIENT_ID=...
 SUPABASE_OAUTH_CLIENT_SECRET=...
+AUTH_EMAIL_FROM=login@tx.patiom.dev
+AUTH_EMAIL_NAME=Patiom
+AUTH_DEV_OTP=1
 ```
 
 Then:
 
 ```sh
+pnpm --filter @patiom/portal exec wrangler d1 migrations apply patiom-control --local
 pnpm dev:portal
 ```
 
-Open `http://localhost:8788/login`. The OAuth start endpoint derives the
-callback from the request origin, so local sign-in uses
-`http://localhost:8788/auth/callback` (register it on the OAuth app).
+Open `http://localhost:8788/login`. With `AUTH_DEV_OTP=1`, the OTP is printed
+in the dev log. The connect callback uses
+`http://localhost:8788/auth/connect/callback`; register it on the Supabase
+OAuth app.
 
 ## Deploy
 
@@ -202,9 +255,10 @@ deploy command.
 - No service-role key is requested or stored.
 - The Management API SQL endpoint is marked beta by Supabase. Re-run onboarding
   if its response shape changes.
-- Sessions still use Workers KV, which is eventually consistent across colos.
-  Moving them to the `control_db.sessions` table is the next step. The table is
-  already in the D1 migration.
+- Connections refresh their Management access tokens automatically. If a
+  refresh token is revoked, the owner must reconnect that organization.
 - `PROJECTS` KV is a 60-second cache. A TTL change can take up to that long to
   reach the token endpoint in another colo. D1 is the source of truth.
+- Cloudflare Email Service is in beta. Verify the `tx.patiom.dev` sending
+  domain and the account plan before inviting design partners.
 - Billing is a placeholder until after the first design partners.

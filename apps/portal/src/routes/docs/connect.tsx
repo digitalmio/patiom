@@ -26,7 +26,7 @@ function ConnectPage() {
       <h2>From the dashboard</h2>
       <ol>
         <li>
-          Sign in at <a href="https://app.patiom.dev">app.patiom.dev</a> with Supabase.
+          Log in to <a href="https://app.patiom.dev">app.patiom.dev</a> with email or GitHub, then connect your Supabase organization.
         </li>
         <li>
           Pick the project and click <strong>Set up</strong>.

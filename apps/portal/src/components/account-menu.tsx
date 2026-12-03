@@ -2,6 +2,7 @@ import { ChevronDown, Loader2, LogOut } from "lucide-react";
 import { useState } from "react";
 import type { SessionUser } from "../server/types";
 import { cn } from "../lib/utils";
+import { authClient } from "../lib/auth-client";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,7 +36,7 @@ export function AccountMenu({
   async function handleSignOut() {
     setPending(true);
     try {
-      await fetch("/api/auth/signout", { method: "POST", credentials: "same-origin" });
+      await authClient.signOut();
       window.location.assign("/login");
     } finally {
       setPending(false);
@@ -58,10 +59,10 @@ export function AccountMenu({
           </span>
           <span className="hidden min-w-0 flex-1 sm:block">
             <span className="block truncate text-xs font-medium leading-tight">
-              {session.username || session.email || "Supabase account"}
+              {session.username || session.email || "Patiom account"}
             </span>
             <span className="block truncate text-[10px] text-muted-foreground">
-              {session.email ?? (session.username ? "Organization" : "Supabase OAuth")}
+              {session.email ?? "Patiom account"}
             </span>
           </span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
@@ -70,7 +71,7 @@ export function AccountMenu({
       <DropdownMenuContent align="end" side={side} className="w-64">
         <DropdownMenuLabel className="font-normal">
           <p className="text-sm font-medium">
-            {session.username || session.email || "Supabase account"}
+            {session.username || session.email || "Patiom account"}
           </p>
           <p className="truncate text-[11px] text-muted-foreground">
             {session.email ?? "Supabase organization"}

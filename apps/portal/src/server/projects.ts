@@ -1,10 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { ProjectDetail, ProjectSummary } from "./types";
+import type { ConnectionSummary, ProjectDetail, ProjectSummary } from "./types";
 
 export const getProjects = createServerFn({ method: "GET" }).handler(
   async (): Promise<ProjectSummary[]> => {
     const { getProjectsImpl } = await import("./projects.server");
     return getProjectsImpl();
+  },
+);
+
+export const getConnections = createServerFn({ method: "GET" }).handler(
+  async (): Promise<ConnectionSummary[]> => {
+    const { getConnectionsImpl } = await import("./projects.server");
+    return getConnectionsImpl();
   },
 );
 

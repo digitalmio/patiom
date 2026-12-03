@@ -1,27 +1,20 @@
 import "@tanstack/react-start/server-only";
 import { runQuery } from "./management.server";
 import { normalizeEmail, normalizeName, normalizeScopes } from "../lib/clients";
-import { requireSession } from "./session.server";
 import { putProject } from "./control.server";
-import { requireOwnedProject } from "./projects.server";
+import { requireProjectAccess } from "./projects.server";
+import { portalUserUuid } from "./session.server";
 import type {
   AuditEvent,
   ClientSummary,
   ProjectRecord,
-  SessionData,
+  SessionUser,
   TokenStats,
 } from "./types";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLIENT_ID_RE = /^cli_[a-f0-9]{24}$/;
-
-function ownerUuid(userId: string): string {
-  if (!UUID_RE.test(userId)) {
-    throw new Error("This Supabase account id is not a UUID, so it cannot own Patiom clients.");
-  }
-  return userId.toLowerCase();
-}
 
 function sqlLiteral(value: string): string {
   return `'${value.replace(/\0/g, "").replace(/'/g, "''")}'`;
@@ -78,12 +71,13 @@ function rowsFrom(payload: unknown): Array<Record<string, unknown>> {
 }
 
 async function ownerQuery(
-  session: SessionData,
+  accessToken: string,
+  user: SessionUser,
   project: ProjectRecord,
   sql: string,
 ): Promise<Array<Record<string, unknown>>> {
-  const ownerId = ownerUuid(session.user.id);
-  const payload = await runQuery(session.accessToken, project.ref, ownerStatement(ownerId, sql));
+  const ownerId = await portalUserUuid(user.id);
+  const payload = await runQuery(accessToken, project.ref, ownerStatement(ownerId, sql));
   return rowsFrom(payload);
 }
 
@@ -108,12 +102,14 @@ export const emptyTokenStats: TokenStats = {
 };
 
 export async function getTokenStatsForProject(
-  session: SessionData,
+  accessToken: string,
+  user: SessionUser,
   project: ProjectRecord,
   days = 30,
 ): Promise<TokenStats> {
   const rows = await ownerQuery(
-    session,
+    accessToken,
+    user,
     project,
     `select public.patiom_token_stats(${Math.max(1, Math.min(days, 365))}) as stats;`,
   );
@@ -141,7 +137,8 @@ export async function getTokenStatsForProject(
 }
 
 export async function getProjectMetricsForSession(
-  session: SessionData,
+  accessToken: string,
+  user: SessionUser,
   project: ProjectRecord,
 ): Promise<{
   clientCount: number;
@@ -150,8 +147,8 @@ export async function getProjectMetricsForSession(
   activeClients7d: number;
 }> {
   const [clients, stats] = await Promise.all([
-    listClientsForProject(session, project),
-    getTokenStatsForProject(session, project, 7).catch(() => emptyTokenStats),
+    listClientsForProject(accessToken, user, project),
+    getTokenStatsForProject(accessToken, user, project, 7).catch(() => emptyTokenStats),
   ]);
   const active = clients.filter((client) => !client.revokedAt);
   return {
@@ -163,7 +160,8 @@ export async function getProjectMetricsForSession(
 }
 
 export async function adoptLegacyClients(
-  session: SessionData,
+  accessToken: string,
+  user: SessionUser,
   project: ProjectRecord,
 ): Promise<void> {
   const legacyOwnerId = project.legacyOwnerId;
@@ -173,9 +171,9 @@ export async function adoptLegacyClients(
     await putProject(project);
     return;
   }
-  const ownerId = ownerUuid(session.user.id);
+  const ownerId = await portalUserUuid(user.id);
   await runQuery(
-    session.accessToken,
+    accessToken,
     project.ref,
     [
       `update patiom.clients set user_id = ${sqlLiteral(ownerId)} where user_id = ${sqlLiteral(legacyOwnerId)};`,
@@ -187,11 +185,13 @@ export async function adoptLegacyClients(
 }
 
 export async function listClientsForProject(
-  session: SessionData,
+  accessToken: string,
+  user: SessionUser,
   project: ProjectRecord,
 ): Promise<ClientSummary[]> {
   const rows = await ownerQuery(
-    session,
+    accessToken,
+    user,
     project,
     "select id, name, scopes, created_at, last_used_at, revoked_at from public.patiom_list_clients();",
   );
@@ -199,7 +199,8 @@ export async function listClientsForProject(
 }
 
 export async function getAuditEventsForProject(
-  session: SessionData,
+  accessToken: string,
+  user: SessionUser,
   project: ProjectRecord,
   options: { limit?: number; before?: string | null; event?: string | null } = {},
 ): Promise<AuditEvent[]> {
@@ -210,7 +211,8 @@ export async function getAuditEventsForProject(
   const before = options.before ? `${sqlLiteral(options.before)}::timestamptz` : "null::timestamptz";
   const event = options.event ? sqlLiteral(options.event) : "null::text";
   const rows = await ownerQuery(
-    session,
+    accessToken,
+    user,
     project,
     `select id, event, client_id, client_name, detail, created_at from public.patiom_audit_events(${limit}, ${before}, ${event});`,
   );
@@ -242,15 +244,13 @@ export async function getAuditEventsImpl(
   ref: string,
   options: { limit?: number; before?: string | null; event?: string | null } = {},
 ): Promise<AuditEvent[]> {
-  const session = await requireSession();
-  const project = await requireOwnedProject(ref, session.user);
-  return getAuditEventsForProject(session, project, options);
+  const { user, project, accessToken } = await requireProjectAccess(ref);
+  return getAuditEventsForProject(accessToken, user, project, options);
 }
 
 export async function listClientsImpl(ref: string): Promise<ClientSummary[]> {
-  const session = await requireSession();
-  const project = await requireOwnedProject(ref, session.user);
-  return listClientsForProject(session, project);
+  const { user, project, accessToken } = await requireProjectAccess(ref);
+  return listClientsForProject(accessToken, user, project);
 }
 
 export async function createClientImpl(data: {
@@ -259,14 +259,14 @@ export async function createClientImpl(data: {
   scopes: string[];
   email?: string | null;
 }): Promise<{ clientId: string; clientSecret: string }> {
-  const session = await requireSession();
-  const project = await requireOwnedProject(data.ref, session.user);
+  const { user, project, accessToken } = await requireProjectAccess(data.ref);
   const name = normalizeName(data.name);
   const scopes = normalizeScopes(data.scopes);
-  const email = normalizeEmail(data.email) ?? session.user.email;
+  const email = normalizeEmail(data.email) ?? user.email;
 
   const rows = await ownerQuery(
-    session,
+    accessToken,
+    user,
     project,
     `select client_id, client_secret from public.patiom_create_client(${sqlLiteral(name)}, ${sqlArray(scopes)}, ${sqlNullableText(email)});`,
   );
@@ -282,12 +282,12 @@ export async function rotateClientImpl(data: {
   ref: string;
   id: string;
 }): Promise<{ clientId: string; clientSecret: string }> {
-  const session = await requireSession();
-  const project = await requireOwnedProject(data.ref, session.user);
+  const { user, project, accessToken } = await requireProjectAccess(data.ref);
   const id = assertClientId(data.id);
 
   const rows = await ownerQuery(
-    session,
+    accessToken,
+    user,
     project,
     `select client_id, client_secret from public.patiom_rotate_client(${sqlLiteral(id)});`,
   );
@@ -303,12 +303,12 @@ export async function revokeClientImpl(data: {
   ref: string;
   id: string;
 }): Promise<boolean> {
-  const session = await requireSession();
-  const project = await requireOwnedProject(data.ref, session.user);
+  const { user, project, accessToken } = await requireProjectAccess(data.ref);
   const id = assertClientId(data.id);
 
   const rows = await ownerQuery(
-    session,
+    accessToken,
+    user,
     project,
     `select public.patiom_revoke_client(${sqlLiteral(id)}) as revoked;`,
   );

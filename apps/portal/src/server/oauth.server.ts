@@ -1,29 +1,29 @@
 import "@tanstack/react-start/server-only";
-import { portalEnv } from "./runtime.server";
 import {
   base64UrlDecode,
   base64UrlEncode,
-  clearSessionCookieHeader,
-  createSession,
-  deleteSession,
-  exchangeCode,
-  fetchProfile,
   pkceChallenge,
   randomState,
   randomToken,
-  SESSION_COOKIE,
-  SESSION_TTL_SECONDS,
-  sessionCookieHeader,
+  requireSession,
 } from "./session.server";
+import {
+  claimProjectsForConnection,
+  exchangeManagementCode,
+  organizationForToken,
+  upsertConnection,
+} from "./connections.server";
+import { portalEnv } from "./runtime.server";
 
 const AUTHORIZE_URL = "https://api.supabase.com/v1/oauth/authorize";
-const OAUTH_COOKIE = "patiom_oauth";
+const OAUTH_COOKIE = "patiom_connect";
 const OAUTH_STATE_TTL_SECONDS = 600;
 
-interface OAuthState {
+interface ConnectState {
   state: string;
   verifier: string;
   redirectUri: string;
+  userId: string;
   issuedAt: number;
 }
 
@@ -53,7 +53,7 @@ async function sign(value: string): Promise<string> {
   const env = portalEnv();
   const key = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(env.SUPABASE_OAUTH_CLIENT_SECRET),
+    new TextEncoder().encode(env.BETTER_AUTH_SECRET),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -72,34 +72,34 @@ function isDocsHost(request: Request): boolean {
   return host === "patiom.dev" || host === "www.patiom.dev";
 }
 
-function loginError(request: Request, message: string): Response {
+function connectError(request: Request, message: string): Response {
   const headers = new Headers();
-  headers.append(
-    "set-cookie",
-    clearStateCookie(request),
-  );
-  return redirect(`/login?error=${encodeURIComponent(message)}`, headers);
+  headers.append("set-cookie", clearStateCookie(request));
+  return redirect(`/?connect_error=${encodeURIComponent(message)}`, headers);
 }
 
-export async function startOAuth(request: Request): Promise<Response> {
+export async function startConnect(request: Request): Promise<Response> {
   if (isDocsHost(request)) {
-    const search = new URL(request.url).search;
-    return redirect(`https://app.patiom.dev/api/auth/start${search}`);
+    return redirect("https://app.patiom.dev/api/connect/start");
   }
+
+  const session = await requireSession().catch(() => null);
+  if (!session) return redirect("/login");
 
   const env = portalEnv();
   if (!env.SUPABASE_OAUTH_CLIENT_ID || !env.SUPABASE_OAUTH_CLIENT_SECRET) {
-    return loginError(request, "Supabase OAuth is not configured.");
+    return connectError(request, "Supabase OAuth is not configured.");
   }
 
   const origin = new URL(request.url).origin;
-  const redirectUri = `${origin}/auth/callback`;
+  const redirectUri = `${origin}/auth/connect/callback`;
   const verifier = randomToken(32);
   const challenge = await pkceChallenge(verifier);
-  const payload: OAuthState = {
+  const payload: ConnectState = {
     state: randomState(),
     verifier,
     redirectUri,
+    userId: session.user.id,
     issuedAt: Date.now(),
   };
   const encoded = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
@@ -118,80 +118,81 @@ export async function startOAuth(request: Request): Promise<Response> {
   return redirect(url.toString(), headers);
 }
 
-export async function handleOAuthCallback(request: Request): Promise<Response> {
+export async function handleConnectCallback(request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (isDocsHost(request)) {
-    return redirect(`https://app.patiom.dev/auth/callback${url.search}`);
+    return redirect(`https://app.patiom.dev/auth/connect/callback${url.search}`);
   }
+
   const error = url.searchParams.get("error");
   if (error) {
     const description = url.searchParams.get("error_description") ?? error;
-    return loginError(request, description);
+    return connectError(request, description);
   }
 
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  if (!code || !state) return loginError(request, "The Supabase callback was incomplete.");
+  if (!code || !state) return connectError(request, "The Supabase callback was incomplete.");
 
   const raw = cookieValue(request, OAUTH_COOKIE);
-  if (!raw) return loginError(request, "The sign-in attempt expired. Try again.");
+  if (!raw) return connectError(request, "The connection attempt expired. Try again.");
 
   const [encoded, signature] = raw.split(".");
   if (!encoded || !signature) {
-    return loginError(request, "The sign-in attempt expired. Try again.");
+    return connectError(request, "The connection attempt expired. Try again.");
   }
   if ((await sign(encoded)) !== signature) {
-    return loginError(request, "The sign-in attempt could not be verified. Try again.");
+    return connectError(request, "The connection attempt could not be verified.");
   }
 
-  let stored: OAuthState;
+  let stored: ConnectState;
   try {
-    stored = JSON.parse(new TextDecoder().decode(base64UrlDecode(encoded))) as OAuthState;
+    stored = JSON.parse(new TextDecoder().decode(base64UrlDecode(encoded))) as ConnectState;
   } catch {
-    return loginError(request, "The sign-in attempt expired. Try again.");
+    return connectError(request, "The connection attempt expired. Try again.");
   }
 
   if (stored.state !== state) {
-    return loginError(request, "The sign-in attempt did not match. Try again.");
+    return connectError(request, "The connection attempt did not match. Try again.");
   }
   if (Date.now() - stored.issuedAt > OAUTH_STATE_TTL_SECONDS * 1000) {
-    return loginError(request, "The sign-in attempt expired. Try again.");
+    return connectError(request, "The connection attempt expired. Try again.");
   }
 
-  const tokens = await exchangeCode(code, stored.redirectUri, stored.verifier);
+  const session = await requireSession().catch(() => null);
+  if (!session) return redirect("/login");
+  if (stored.userId !== session.user.id) {
+    return connectError(request, "Sign in again before connecting Supabase.");
+  }
+
+  const tokens = await exchangeManagementCode(code, stored.redirectUri, stored.verifier);
   if (!tokens?.access_token || !tokens.refresh_token) {
-    return loginError(request, "Supabase did not return usable tokens. Try again.");
+    return connectError(request, "Supabase did not return usable tokens. Try again.");
   }
 
-  const user = await fetchProfile(tokens.access_token);
-  if (!user) {
-    return loginError(
+  let orgSlug: string;
+  try {
+    const organization = await organizationForToken(tokens.access_token);
+    orgSlug = organization.slug;
+  } catch (cause) {
+    return connectError(
       request,
-      "Could not identify your Supabase organization. Make sure the selected organization has at least one project, then try again.",
+      cause instanceof Error ? cause.message : "Could not read the Supabase organization.",
     );
   }
 
-  const id = await createSession({
-    user,
+  const connection = await upsertConnection({
+    ownerId: session.user.id,
+    orgSlug,
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token,
-    accessExpiresAt: Date.now() + (tokens.expires_in ?? 3600) * 1000,
+    expiresIn: tokens.expires_in ?? 3600,
+    scopes: null,
   });
 
+  await claimProjectsForConnection(session.user, connection).catch(() => undefined);
+
   const headers = new Headers();
-  headers.append("set-cookie", sessionCookieHeader(id, request.url, SESSION_TTL_SECONDS));
   headers.append("set-cookie", clearStateCookie(request));
-  return redirect("/", headers);
-}
-
-export async function handleSignOut(request: Request): Promise<Response> {
-  if (isDocsHost(request)) {
-    return redirect("https://app.patiom.dev/login");
-  }
-
-  const id = cookieValue(request, SESSION_COOKIE);
-  if (id) await deleteSession(id);
-  const headers = new Headers();
-  headers.append("set-cookie", clearSessionCookieHeader(request.url));
-  return redirect("/login", headers);
+  return redirect(`/?connected=${encodeURIComponent(orgSlug)}`, headers);
 }

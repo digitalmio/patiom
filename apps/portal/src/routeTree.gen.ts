@@ -14,7 +14,6 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PermissionsRouteImport } from './routes/permissions'
-import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsApiRouteImport } from './routes/docs/api'
 import { Route as DocsClientsRouteImport } from './routes/docs/clients'
@@ -25,8 +24,9 @@ import { Route as DocsSupabaseRouteImport } from './routes/docs/supabase'
 import { Route as DocsTokensRouteImport } from './routes/docs/tokens'
 import { Route as DocsTroubleshootingRouteImport } from './routes/docs/troubleshooting'
 import { Route as ProjectsRefRouteImport } from './routes/projects/$ref'
-import { Route as ApiAuthSignoutRouteImport } from './routes/api/auth/signout'
-import { Route as ApiAuthStartRouteImport } from './routes/api/auth/start'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiConnectStartRouteImport } from './routes/api/connect/start'
+import { Route as AuthConnectCallbackRouteImport } from './routes/auth/connect/callback'
 import { Route as ProjectsRefIndexRouteImport } from './routes/projects/$ref/index'
 import { Route as ProjectsRefAnalyticsRouteImport } from './routes/projects/$ref/analytics'
 import { Route as ProjectsRefBillingRouteImport } from './routes/projects/$ref/billing'
@@ -58,11 +58,6 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const PermissionsRoute = PermissionsRouteImport.update({
   id: '/permissions',
   path: '/permissions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthCallbackRoute = AuthCallbackRouteImport.update({
-  id: '/auth/callback',
-  path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
@@ -115,14 +110,19 @@ const ProjectsRefRoute = ProjectsRefRouteImport.update({
   path: '/projects/$ref',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAuthSignoutRoute = ApiAuthSignoutRouteImport.update({
-  id: '/api/auth/signout',
-  path: '/api/auth/signout',
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAuthStartRoute = ApiAuthStartRouteImport.update({
-  id: '/api/auth/start',
-  path: '/api/auth/start',
+const ApiConnectStartRoute = ApiConnectStartRouteImport.update({
+  id: '/api/connect/start',
+  path: '/api/connect/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthConnectCallbackRoute = AuthConnectCallbackRouteImport.update({
+  id: '/auth/connect/callback',
+  path: '/auth/connect/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRefIndexRoute = ProjectsRefIndexRouteImport.update({
@@ -167,7 +167,6 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/permissions': typeof PermissionsRoute
-  '/auth/callback': typeof AuthCallbackRoute
   '/docs/api': typeof DocsApiRoute
   '/docs/clients': typeof DocsClientsRoute
   '/docs/connect': typeof DocsConnectRoute
@@ -178,8 +177,9 @@ export interface FileRoutesByFullPath {
   '/docs/troubleshooting': typeof DocsTroubleshootingRoute
   '/projects/$ref': typeof ProjectsRefRouteWithChildren
   '/docs/': typeof DocsIndexRoute
-  '/api/auth/signout': typeof ApiAuthSignoutRoute
-  '/api/auth/start': typeof ApiAuthStartRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/connect/start': typeof ApiConnectStartRoute
+  '/auth/connect/callback': typeof AuthConnectCallbackRoute
   '/projects/$ref/analytics': typeof ProjectsRefAnalyticsRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
@@ -193,7 +193,6 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/permissions': typeof PermissionsRoute
-  '/auth/callback': typeof AuthCallbackRoute
   '/docs/api': typeof DocsApiRoute
   '/docs/clients': typeof DocsClientsRoute
   '/docs/connect': typeof DocsConnectRoute
@@ -203,8 +202,9 @@ export interface FileRoutesByTo {
   '/docs/tokens': typeof DocsTokensRoute
   '/docs/troubleshooting': typeof DocsTroubleshootingRoute
   '/docs': typeof DocsIndexRoute
-  '/api/auth/signout': typeof ApiAuthSignoutRoute
-  '/api/auth/start': typeof ApiAuthStartRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/connect/start': typeof ApiConnectStartRoute
+  '/auth/connect/callback': typeof AuthConnectCallbackRoute
   '/projects/$ref/analytics': typeof ProjectsRefAnalyticsRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
@@ -220,7 +220,6 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/permissions': typeof PermissionsRoute
-  '/auth/callback': typeof AuthCallbackRoute
   '/docs/api': typeof DocsApiRoute
   '/docs/clients': typeof DocsClientsRoute
   '/docs/connect': typeof DocsConnectRoute
@@ -231,8 +230,9 @@ export interface FileRoutesById {
   '/docs/troubleshooting': typeof DocsTroubleshootingRoute
   '/projects/$ref': typeof ProjectsRefRouteWithChildren
   '/docs/': typeof DocsIndexRoute
-  '/api/auth/signout': typeof ApiAuthSignoutRoute
-  '/api/auth/start': typeof ApiAuthStartRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/connect/start': typeof ApiConnectStartRoute
+  '/auth/connect/callback': typeof AuthConnectCallbackRoute
   '/projects/$ref/analytics': typeof ProjectsRefAnalyticsRoute
   '/projects/$ref/billing': typeof ProjectsRefBillingRoute
   '/projects/$ref/clients': typeof ProjectsRefClientsRoute
@@ -249,7 +249,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/permissions'
-    | '/auth/callback'
     | '/docs/api'
     | '/docs/clients'
     | '/docs/connect'
@@ -260,8 +259,9 @@ export interface FileRouteTypes {
     | '/docs/troubleshooting'
     | '/projects/$ref'
     | '/docs/'
-    | '/api/auth/signout'
-    | '/api/auth/start'
+    | '/api/auth/$'
+    | '/api/connect/start'
+    | '/auth/connect/callback'
     | '/projects/$ref/analytics'
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
@@ -275,7 +275,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/permissions'
-    | '/auth/callback'
     | '/docs/api'
     | '/docs/clients'
     | '/docs/connect'
@@ -285,8 +284,9 @@ export interface FileRouteTypes {
     | '/docs/tokens'
     | '/docs/troubleshooting'
     | '/docs'
-    | '/api/auth/signout'
-    | '/api/auth/start'
+    | '/api/auth/$'
+    | '/api/connect/start'
+    | '/auth/connect/callback'
     | '/projects/$ref/analytics'
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
@@ -301,7 +301,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/permissions'
-    | '/auth/callback'
     | '/docs/api'
     | '/docs/clients'
     | '/docs/connect'
@@ -312,8 +311,9 @@ export interface FileRouteTypes {
     | '/docs/troubleshooting'
     | '/projects/$ref'
     | '/docs/'
-    | '/api/auth/signout'
-    | '/api/auth/start'
+    | '/api/auth/$'
+    | '/api/connect/start'
+    | '/auth/connect/callback'
     | '/projects/$ref/analytics'
     | '/projects/$ref/billing'
     | '/projects/$ref/clients'
@@ -329,10 +329,10 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   PermissionsRoute: typeof PermissionsRoute
-  AuthCallbackRoute: typeof AuthCallbackRoute
   ProjectsRefRoute: typeof ProjectsRefRouteWithChildren
-  ApiAuthSignoutRoute: typeof ApiAuthSignoutRoute
-  ApiAuthStartRoute: typeof ApiAuthStartRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiConnectStartRoute: typeof ApiConnectStartRoute
+  AuthConnectCallbackRoute: typeof AuthConnectCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -370,13 +370,6 @@ declare module '@tanstack/react-router' {
       path: '/permissions'
       fullPath: '/permissions'
       preLoaderRoute: typeof PermissionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/callback': {
-      id: '/auth/callback'
-      path: '/auth/callback'
-      fullPath: '/auth/callback'
-      preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/': {
@@ -449,18 +442,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRefRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth/signout': {
-      id: '/api/auth/signout'
-      path: '/api/auth/signout'
-      fullPath: '/api/auth/signout'
-      preLoaderRoute: typeof ApiAuthSignoutRouteImport
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth/start': {
-      id: '/api/auth/start'
-      path: '/api/auth/start'
-      fullPath: '/api/auth/start'
-      preLoaderRoute: typeof ApiAuthStartRouteImport
+    '/api/connect/start': {
+      id: '/api/connect/start'
+      path: '/api/connect/start'
+      fullPath: '/api/connect/start'
+      preLoaderRoute: typeof ApiConnectStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/connect/callback': {
+      id: '/auth/connect/callback'
+      path: '/auth/connect/callback'
+      fullPath: '/auth/connect/callback'
+      preLoaderRoute: typeof AuthConnectCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/$ref/': {
@@ -571,10 +571,10 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   PermissionsRoute: PermissionsRoute,
-  AuthCallbackRoute: AuthCallbackRoute,
   ProjectsRefRoute: ProjectsRefRouteWithChildren,
-  ApiAuthSignoutRoute: ApiAuthSignoutRoute,
-  ApiAuthStartRoute: ApiAuthStartRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiConnectStartRoute: ApiConnectStartRoute,
+  AuthConnectCallbackRoute: AuthConnectCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -4,7 +4,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { getRequestHostname, getSession } from "../server/auth";
 import appCss from "../styles.css?url";
 
-const PUBLIC_PATHS = new Set(["/login", "/permissions", "/auth/callback"]);
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/permissions",
+  "/auth/connect/callback",
+  "/auth/callback",
+]);
 
 function isPublicPath(pathname: string): boolean {
   return (

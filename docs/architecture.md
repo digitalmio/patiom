@@ -47,8 +47,9 @@
 
 ### Owner onboarding
 
-1. Continue with Supabase (Management API OAuth).
-2. `GET /v1/profile`, `GET /v1/projects`.
+1. Log in with email OTP or GitHub (Better Auth + D1).
+2. Connect a Supabase organization (Management API OAuth), then
+   `GET /v1/projects` with that connection's token.
 3. Install `0003_patiom_schema.sql`, `0001_patiom.sql`, `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`, and `0005_client_usage.sql` via Management API SQL. `0003` renames an existing `zelko` schema in place.
 4. Add `https://<ref>.patiom.run` via Management API third-party auth.
 5. Fetch the publishable key.
@@ -59,12 +60,12 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
 ### Dashboard client CRUD
 
 1. The dashboard sends one Management API SQL statement.
-2. A `MATERIALIZED` CTE sets `request.jwt.claims` to the owner's Supabase
-   platform account id (a UUID) and `role=authenticated`.
+2. A `MATERIALIZED` CTE sets `request.jwt.claims` to a UUID derived from the
+   Patiom user id and `role=authenticated`.
 3. The statement calls the existing `public.patiom_*` RPC.
-4. `auth.uid()` returns the platform owner id. Client rows and hashes stay in
+4. `auth.uid()` returns the Patiom user UUID. Client rows and hashes stay in
    the customer's database; the secret is returned once and never stored.
-5. `0002_owner_ids.sql` removed the `auth.users` foreign key so platform owner
+5. `0002_owner_ids.sql` removed the `auth.users` foreign key so these owner
    ids are valid `patiom.clients.user_id` values.
 
 ### End-user client creation (optional admin API)
