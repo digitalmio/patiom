@@ -31,6 +31,11 @@ function ClientsPage() {
         your Supabase database.
       </p>
       <p>
+        Dashboard-created clients are always owned by the Patiom user who created
+        them. The optional customer email only becomes the token&apos;s{" "}
+        <code>email</code> claim; it does not transfer ownership.
+      </p>
+      <p>
         Scopes are free-form tokens such as <code>read:items</code> or{" "}
         <code>write:orders</code>. They are not enforced by Patiom beyond the subset rule;
         your RLS policies decide what each scope can do. A client can have up to 50 scopes,

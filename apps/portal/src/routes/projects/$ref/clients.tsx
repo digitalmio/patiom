@@ -235,7 +235,7 @@ function ClientsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="client-email">Customer email (optional)</Label>
+              <Label htmlFor="client-email">Customer email claim (optional)</Label>
               <Input
                 id="client-email"
                 name="email"
@@ -244,8 +244,9 @@ function ClientsPage() {
                 autoComplete="off"
               />
               <p className="text-xs text-muted-foreground">
-                Becomes the token&apos;s <span className="font-mono text-[11px]">email</span>{" "}
-                claim. Defaults to your Supabase account email.
+                Only sets the token&apos;s{" "}
+                <span className="font-mono text-[11px]">email</span> claim. The client
+                stays owned by your Patiom user. Defaults to your Patiom account email.
               </p>
             </div>
             <div className="space-y-2">
