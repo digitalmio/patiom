@@ -3,10 +3,11 @@
 The control plane is a single D1 database shared by `patiom-api` and
 `patiom-portal`. It holds:
 
-- `owners`
-- `projects` (including `access_token_ttl_seconds`, default 900)
+- `user`, `session`, `account`, `verification` — Better Auth core tables (ready for the auth migration)
+- `connections` — Supabase Management OAuth tokens per Patiom user/org
+- `projects` (including `access_token_ttl_seconds`, default 900, and `connection_id`)
 - `events` (control-plane events for the Logs System tab)
-- `sessions` (ready for the KV → D1 session migration)
+- the legacy `owners`/`sessions` tables remain until the auth migration removes them
 
 D1 is only reachable through the Worker bindings. There is no PostgREST or
 service-role key.
