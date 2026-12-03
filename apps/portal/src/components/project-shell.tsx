@@ -121,9 +121,9 @@ function ProjectSwitcher({
             ))}
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link to="/onboarding" onClick={closeMobile} className="flex items-center gap-2">
+              <Link to="/" onClick={closeMobile} className="flex items-center gap-2">
                 <Plus className="size-4" />
-                Connect a project
+                Projects / connect
               </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>

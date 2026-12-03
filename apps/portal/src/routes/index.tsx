@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { ArrowRight, Database, Plus, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { ConnectProjectDialog } from "@/components/connect-project-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +17,7 @@ function ProjectsHome() {
   const { session } = Route.useRouteContext();
   const { projects } = Route.useLoaderData();
   const router = useRouter();
+  const [connectOpen, setConnectOpen] = useState(false);
 
   if (!session) return null;
 
@@ -43,11 +46,9 @@ function ProjectsHome() {
             <RefreshCw />
             Refresh
           </Button>
-          <Button asChild>
-            <Link to="/onboarding">
-              <Plus />
-              Connect project
-            </Link>
+          <Button onClick={() => setConnectOpen(true)}>
+            <Plus />
+            Connect project
           </Button>
         </div>
       </div>
@@ -113,11 +114,9 @@ function ProjectsHome() {
                   </a>
                 </Button>
               ) : (
-                <Button asChild>
-                  <Link to="/onboarding">
-                    <Plus />
-                    Connect a project
-                  </Link>
+                <Button onClick={() => setConnectOpen(true)}>
+                  <Plus />
+                  Connect a project
                 </Button>
               )}
               <Button variant="outline" asChild>
@@ -172,16 +171,23 @@ function ProjectsHome() {
             <p className="mt-4 text-xs text-muted-foreground">
               {available.length} more Supabase project
               {available.length === 1 ? "" : "s"} available.{" "}
-              <Link
-                to="/onboarding"
+              <button
+                type="button"
+                onClick={() => setConnectOpen(true)}
                 className="font-medium text-foreground underline underline-offset-4"
               >
                 Connect one
-              </Link>
+              </button>
             </p>
           ) : null}
         </section>
       )}
+
+      <ConnectProjectDialog
+        projects={projects}
+        open={connectOpen}
+        onOpenChange={setConnectOpen}
+      />
     </AppShell>
   );
 }
