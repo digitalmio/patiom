@@ -94,6 +94,19 @@ describe("api", () => {
     app = createApp(deps);
   });
 
+  it("serves a root index on tenant and admin hosts", async () => {
+    const tenant = await app.request("http://demo.localhost/");
+    expect(tenant.status).toBe(200);
+    const tenantBody = (await tenant.json()) as Record<string, unknown>;
+    expect(tenantBody.issuer).toBe("http://demo.localhost");
+    expect(tenantBody.token_endpoint).toBe("http://demo.localhost/oauth/token");
+
+    const admin = await app.request("http://api.localhost/");
+    expect(admin.status).toBe(200);
+    const adminBody = (await admin.json()) as Record<string, unknown>;
+    expect(adminBody.name).toBe("Patiom API");
+  });
+
   it("serves discovery and JWKS on a tenant host", async () => {
     const discovery = await app.request("http://demo.localhost/.well-known/openid-configuration");
     expect(discovery.status).toBe(200);

@@ -53,6 +53,45 @@ export function createApp(deps: AppDeps) {
 
   app.get("/healthz", (c) => c.json({ ok: true }));
 
+  // A root index makes the service discoverable instead of returning a bare
+  // 404 when someone opens the API or issuer host in a browser.
+  app.get("/", (c) => {
+    const host = new URL(c.req.url).host;
+    const issuer = issuerFromUrl(c.req.url);
+    const ref = tenantRefFromHost(host, deps.baseDomains);
+
+    if (ref) {
+      return c.json(
+        {
+          name: "Patiom issuer",
+          project: ref,
+          issuer,
+          token_endpoint: `${issuer}/oauth/token`,
+          discovery: `${issuer}/.well-known/openid-configuration`,
+          jwks: `${issuer}/.well-known/jwks.json`,
+          docs: "https://patiom.dev/docs/api",
+        },
+        200,
+        { "cache-control": "public, max-age=300" },
+      );
+    }
+
+    if (isAdminHost(host, deps.baseDomains)) {
+      return c.json(
+        {
+          name: "Patiom API",
+          docs: "https://patiom.dev/docs/api",
+          health: `${issuer}/healthz`,
+          issuer: "https://<project-ref>.patiom.run",
+        },
+        200,
+        { "cache-control": "public, max-age=300" },
+      );
+    }
+
+    return c.json({ error: "not_found" }, 404);
+  });
+
   const tenantMiddleware: MiddlewareHandler<{ Variables: Variables }> = async (c, next) => {
     const ref = tenantRefFromHost(new URL(c.req.url).host, deps.baseDomains);
     if (!ref) return c.json({ error: "unknown_issuer" }, 404);
