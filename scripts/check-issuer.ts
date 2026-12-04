@@ -2,7 +2,7 @@ export {};
 
 const issuer = process.argv[2];
 if (!issuer) {
-  console.error("Usage: pnpm issuer:check https://<ref>.patiom.dev");
+  console.error("Usage: pnpm issuer:check https://<ref>.patiom.run");
   process.exit(1);
 }
 

@@ -235,18 +235,22 @@ function ClientsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="client-email">Customer email claim (optional)</Label>
+              <Label htmlFor="client-email">Customer email</Label>
               <Input
                 id="client-email"
                 name="email"
                 type="email"
                 placeholder="ops@acme.com"
                 autoComplete="off"
+                required
               />
               <p className="text-xs text-muted-foreground">
-                Only sets the token&apos;s{" "}
-                <span className="font-mono text-[11px]">email</span> claim. The client
-                stays owned by your Patiom user. Defaults to your Patiom account email.
+                Identifies the customer in the token&apos;s{" "}
+                <span className="font-mono text-[11px]">email</span> claim. The client is
+                still owned by your Patiom user; use{" "}
+                <span className="font-mono text-[11px]">email</span> or{" "}
+                <span className="font-mono text-[11px]">client_id</span> in RLS for
+                per-customer isolation.
               </p>
             </div>
             <div className="space-y-2">

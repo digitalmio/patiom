@@ -14,16 +14,14 @@ const ISSUER = "https://demo.supabase.co/auth/v1";
 
 describe("host routing", () => {
   it("resolves tenant hosts and rejects reserved labels", () => {
-    expect(tenantRefFromHost("abc.patiom.dev", "patiom.dev")).toBe("abc");
-    expect(tenantRefFromHost("abc.patiom.dev:443", "patiom.dev")).toBe("abc");
-    expect(tenantRefFromHost("api.patiom.dev", "patiom.dev")).toBeNull();
-    expect(tenantRefFromHost("a.b.patiom.dev", "patiom.dev")).toBeNull();
-    expect(tenantRefFromHost("patiom.dev", "patiom.dev")).toBeNull();
-    expect(isAdminHost("api.patiom.dev", "patiom.dev")).toBe(true);
-    expect(
-      tenantRefFromHost("abc.patiom.run", ["patiom.dev", "patiom.run"]),
-    ).toBe("abc");
-    expect(isAdminHost("api.patiom.run", ["patiom.dev", "patiom.run"])).toBe(true);
+    expect(tenantRefFromHost("abc.patiom.run", "patiom.run")).toBe("abc");
+    expect(tenantRefFromHost("abc.patiom.run:443", "patiom.run")).toBe("abc");
+    expect(tenantRefFromHost("api.patiom.run", "patiom.run")).toBeNull();
+    expect(tenantRefFromHost("a.b.patiom.run", "patiom.run")).toBeNull();
+    expect(tenantRefFromHost("patiom.run", "patiom.run")).toBeNull();
+    expect(isAdminHost("api.patiom.run", "patiom.run")).toBe(true);
+    expect(tenantRefFromHost("abc.patiom.dev", "patiom.run")).toBeNull();
+    expect(isAdminHost("api.patiom.dev", "patiom.run")).toBe(false);
   });
 
   it("derives refs from Supabase issuers", () => {
@@ -46,7 +44,7 @@ describe("Supabase user verifier", () => {
       ref: "demo",
       supabaseUrl: "https://demo.supabase.co",
       publishableKey: "pk_test",
-      issuerBase: "patiom.dev",
+      issuerBase: "patiom.run",
       status: "ready",
       createdAt: new Date(0).toISOString(),
     };
@@ -54,7 +52,7 @@ describe("Supabase user verifier", () => {
       store: new MemoryStore([project]),
       keys: patiomKeys,
       publicJwks: publicJwks([patiomKeys]),
-      baseDomains: ["patiom.dev"],
+      baseDomains: ["patiom.run"],
       now: () => Date.now(),
       log: () => undefined,
       fetcher: async (input) => {

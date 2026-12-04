@@ -156,7 +156,10 @@ Content-Type: application/x-www-form-urlencoded"
             <td>
               <code>email</code>
             </td>
-            <td>Optional customer email, when set on the client.</td>
+            <td>
+              Customer email set on the client. Required for dashboard-created
+              clients; admin-API clients may inherit the project user&apos;s email.
+            </td>
           </tr>
           <tr>
             <td>

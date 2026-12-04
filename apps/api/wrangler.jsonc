@@ -7,7 +7,7 @@
 		"enabled": true
 	},
 	"vars": {
-		"BASE_DOMAINS": "patiom.dev,patiom.run"
+		"BASE_DOMAINS": "patiom.run"
 	},
 	"kv_namespaces": [
 		{
@@ -29,19 +29,7 @@
 			"zone_name": "patiom.run"
 		},
 		{
-			"pattern": "api.patiom.dev",
-			"custom_domain": true
-		},
-		{
-			"pattern": "rtmsptglfwpozzozqthg.patiom.dev",
-			"custom_domain": true
-		},
-		{
 			"pattern": "api.patiom.run",
-			"custom_domain": true
-		},
-		{
-			"pattern": "rtmsptglfwpozzozqthg.patiom.run",
 			"custom_domain": true
 		}
 	]

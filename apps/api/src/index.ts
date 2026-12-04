@@ -13,7 +13,7 @@ config({
 });
 
 const port = Number(process.env.PORT ?? "8787");
-const baseDomains = (process.env.BASE_DOMAINS ?? process.env.BASE_DOMAIN ?? "patiom.dev")
+const baseDomains = (process.env.BASE_DOMAINS ?? process.env.BASE_DOMAIN ?? "patiom.run")
   .split(",")
   .map((domain) => domain.trim())
   .filter(Boolean);

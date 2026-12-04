@@ -208,8 +208,10 @@ The two ownership paths are separate by design:
 A client created in one path does not appear in the other, but both are
 verified by the same token endpoint and both work with RLS.
 
-The optional customer email on the create form becomes the token's `email`
-claim. It is stored in the customer's database, not in Patiom's control plane.
+The customer email on the create form is required and becomes the token's
+`email` claim. It is stored in the customer's database, not in Patiom's control
+plane. Dashboard clients are always owned by the Patiom user; use `email` or
+`client_id` in RLS for per-customer isolation.
 
 ## Domains
 
@@ -217,9 +219,9 @@ claim. It is stored in the customer's database, not in Patiom's control plane.
 - `api.patiom.run`, `<ref>.patiom.run` → `patiom-api`
 - `*.patiom.run/*` → future tenant issuers
 
-The API Worker must **not** own `*.patiom.dev/*`: that route would swallow
-`app.patiom.dev`. Only the explicit `api.patiom.dev` and the current
-`<ref>.patiom.dev` custom domains remain. New tenants use `.run`.
+The API Worker owns only `*.patiom.run/*` and `api.patiom.run`. It must
+**not** own `*.patiom.dev/*`, or it would swallow `app.patiom.dev`. `.dev` is
+reserved for the dashboard and docs; new project issuers always use `.run`.
 
 ## Local development
 

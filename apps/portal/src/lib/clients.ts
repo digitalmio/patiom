@@ -11,7 +11,7 @@ export function normalizeEmail(value: unknown): string | null {
   const email = String(value ?? "").trim();
   if (!email) return null;
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error("Enter a valid customer email, or leave it empty.");
+    throw new Error("Enter a valid customer email.");
   }
   return email;
 }

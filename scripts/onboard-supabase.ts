@@ -7,7 +7,7 @@ config({ path: ".env.local" });
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 const ref = process.env.SUPABASE_REF;
 const issuerUrl = process.env.ISSUER_URL;
-const issuerBase = process.env.ISSUER_BASE ?? process.env.BASE_DOMAIN ?? "patiom.dev";
+const issuerBase = process.env.ISSUER_BASE ?? process.env.BASE_DOMAIN ?? "patiom.run";
 
 if (!token) {
   console.error(
@@ -21,7 +21,7 @@ if (!ref) {
 }
 if (!issuerUrl) {
   console.error(
-    "ISSUER_URL is required, e.g. https://rtmsptglfwpozzozqthg.patiom.dev",
+    "ISSUER_URL is required, e.g. https://rtmsptglfwpozzozqthg.patiom.run",
   );
   process.exit(1);
 }

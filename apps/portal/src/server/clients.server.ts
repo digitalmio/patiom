@@ -262,7 +262,8 @@ export async function createClientImpl(data: {
   const { user, project, accessToken } = await requireProjectAccess(data.ref);
   const name = normalizeName(data.name);
   const scopes = normalizeScopes(data.scopes);
-  const email = normalizeEmail(data.email) ?? user.email;
+  const email = normalizeEmail(data.email);
+  if (!email) throw new Error("Enter the customer email for this client.");
 
   const rows = await ownerQuery(
     accessToken,

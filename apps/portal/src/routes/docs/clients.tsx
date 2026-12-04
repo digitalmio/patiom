@@ -26,14 +26,16 @@ function ClientsPage() {
       <h2>Create a client</h2>
       <p>
         In the dashboard: open your project → <strong>API clients</strong> →{" "}
-        <strong>New client</strong>. Give it a name, the scopes it may request, and
-        optionally the customer&apos;s email. The secret is shown once and stored hashed in
-        your Supabase database.
+        <strong>New client</strong>. Give it a name, the scopes it may request, and the
+        customer&apos;s email. The secret is shown once and stored hashed in your Supabase
+        database.
       </p>
       <p>
         Dashboard-created clients are always owned by the Patiom user who created
-        them. The optional customer email only becomes the token&apos;s{" "}
-        <code>email</code> claim; it does not transfer ownership.
+        them. The customer email is required and becomes the token&apos;s{" "}
+        <code>email</code> claim; it does not transfer ownership. Use the{" "}
+        <code>email</code> or <code>client_id</code> claim in RLS when you need
+        per-customer isolation.
       </p>
       <p>
         Scopes are free-form tokens such as <code>read:items</code> or{" "}

@@ -234,15 +234,20 @@ Use `run deploy`: bare `pnpm deploy` is pnpm's workspace deploy command. See
 [docs/dashboard.md](docs/dashboard.md) for the OAuth app redirect URIs and
 scopes.
 
-Important: `patiom-api` must not own a `*.patiom.dev/*` route, or it will
-swallow `app.patiom.dev`. The API keeps the explicit `api.patiom.dev` and
-current `<ref>.patiom.dev` custom domains; future tenants use `.run`.
+Domains are split by purpose:
+
+- `patiom.dev` and `app.patiom.dev` serve the docs and dashboard.
+- `api.patiom.run` serves the admin API.
+- `<ref>.patiom.run` serves each project issuer.
+
+`patiom-api` only owns `*.patiom.run/*` and `api.patiom.run`. It must not own
+`*.patiom.dev/*`, or it would swallow `app.patiom.dev`.
 
 DNS: `patiom.run` is the canonical runtime domain. It has a proxied wildcard
 record (`*` → `192.0.2.1`), so the `*.patiom.run/*` route covers every current
 and future `<ref>.patiom.run` issuer without per-project custom domains.
-`api.patiom.run` is the admin API. `patiom.dev` remains a verified alias and
-hosts the dashboard/marketing.
+`api.patiom.run` is the admin API. `patiom.dev` hosts the dashboard and
+docs; it is not an API or issuer alias.
 
 Cloudflare Universal SSL covers one-level wildcards. If you later want
 `<ref>.auth.<domain>`, you need a certificate for that second-level wildcard.

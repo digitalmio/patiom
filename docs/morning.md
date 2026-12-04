@@ -60,7 +60,8 @@ rtmsptglfwpozzozqthg.patiom.run
 
 `patiom.run` is now live with a proxied wildcard A record (`*` → `192.0.2.1`),
 so every future `<ref>.patiom.run` works without per-project custom domains.
-`api.patiom.run` is the admin API; `patiom.dev` remains a working alias.
+`api.patiom.run` is the admin API. `.dev` is reserved for the dashboard and
+docs.
 
 ```sh
 pnpm issuer:check https://rtmsptglfwpozzozqthg.patiom.run
@@ -199,8 +200,8 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
 - Project Settings has the M2M access token lifetime (default 900s, 60–3600s).
   Logs reads `patiom.audit`; Analytics reads `patiom_token_stats`.
 - `patiom.run` is the canonical runtime domain: `api.patiom.run`,
-  `<ref>.patiom.run`, wildcard DNS, and a verified issuer. `patiom.dev` remains
-  a working alias and hosts the dashboard/marketing.
+  `<ref>.patiom.run`, wildcard DNS, and a verified issuer. `patiom.dev` hosts
+  the dashboard and docs; it is not an API or issuer alias.
 - Cloudflare Universal SSL covers `*.patiom.run` (one level). If you want
   `<ref>.auth.patiom.run`, you need a second-level wildcard certificate.
 - `.env.local`, `apps/portal/.dev.vars`, and `.data/` are gitignored. The DB
@@ -208,9 +209,9 @@ Call Supabase with the `apikey` + bearer token and verify RLS.
 - The API never connects to Postgres. The schema smoke/onboarding scripts do,
   from your machine only. The dashboard uses the Supabase Management API over
   HTTPS, not a Postgres connection.
-- `app.patiom.dev` is the owner dashboard. The API Worker no longer owns
-  `*.patiom.dev/*` (that route swallowed the dashboard); future tenant issuers
-  use `*.patiom.run/*`.
+- `app.patiom.dev` is the owner dashboard. The API Worker only owns
+  `*.patiom.run/*` and `api.patiom.run`; `.dev` is reserved for the dashboard
+  and docs.
 - The dashboard sets `request.jwt.claims` for the platform owner and calls the
   existing `patiom_*` RPCs through the Management API SQL endpoint. Client
   secrets stay in the customer database and are shown once.

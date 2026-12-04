@@ -7,7 +7,7 @@ export interface ProjectRecord {
   supabaseUrl: string;
   /** sb_publishable_... (safe to expose; required as the apikey header). */
   publishableKey: string;
-  /** Base domain used for the issuer, e.g. patiom.dev. */
+  /** Base domain used for the issuer, e.g. patiom.run. */
   issuerBase: string;
   status: "ready" | "pending";
   createdAt: string;

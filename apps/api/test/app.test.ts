@@ -10,7 +10,7 @@ const PROJECT: ProjectRecord = {
   ref: REF,
   supabaseUrl: "https://demo.supabase.co",
   publishableKey: "pk_test",
-  issuerBase: "patiom.dev",
+  issuerBase: "patiom.run",
   status: "ready",
   createdAt: new Date(0).toISOString(),
 };

@@ -37,7 +37,7 @@ async function getApp(env: Env) {
       : new KvStore(env.PROJECTS),
     keys,
     publicJwks: publicJwks([keys], parseRetiringJwks(retiring)),
-    baseDomains: (env.BASE_DOMAINS ?? env.BASE_DOMAIN ?? "patiom.dev")
+    baseDomains: (env.BASE_DOMAINS ?? env.BASE_DOMAIN ?? "patiom.run")
       .split(",")
       .map((domain) => domain.trim())
       .filter(Boolean),

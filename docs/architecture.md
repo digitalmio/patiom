@@ -5,8 +5,9 @@
 **Owner dashboard (Cloudflare Workers, TanStack Start)**
 
 - `app.patiom.dev` — owner console.
-- Supabase Management API OAuth (authorization code + PKCE).
-- Sessions and OAuth tokens in KV, server-side only (moving to D1 next).
+- Better Auth login (email OTP + GitHub) with sessions in D1.
+- Supabase Management API OAuth (authorization code + PKCE) as a separate
+  connect step; Management tokens live in D1 `connections`, server-side only.
 - Onboarding and client CRUD through the Management API; no Postgres
   connection, no service-role key.
 - Settings page for per-project token lifetime; Logs page for audit activity.
@@ -19,8 +20,8 @@
   - `/.well-known/jwks.json`
   - `/oauth/token` (`client_credentials`)
 - `SIGNING_KEY_JWK` is an ES256 private key in a Worker secret.
-- Control-plane store: D1 in production, JSON locally. Holds owners, project
-  records, control-plane events, and (next) sessions.
+- Control-plane store: D1 in production, JSON locally. Holds Patiom users and
+  sessions, Supabase connections, project records, and control-plane events.
 - A 60-second KV entry caches `project:<ref>` for the token endpoint. D1 is the
   source of truth.
 - D1 is only reachable through the Worker binding: no PostgREST, no Data API,

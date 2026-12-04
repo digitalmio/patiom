@@ -6,7 +6,7 @@ config({ path: ".env.local" });
 const ref = process.env.SUPABASE_REF;
 const url = process.env.SUPABASE_URL;
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-const issuerBase = process.env.ISSUER_BASE ?? process.env.BASE_DOMAIN ?? "patiom.dev";
+const issuerBase = process.env.ISSUER_BASE ?? process.env.BASE_DOMAIN ?? "patiom.run";
 
 if (!ref || !url) {
   console.error("SUPABASE_REF and SUPABASE_URL are required in .env.local");
