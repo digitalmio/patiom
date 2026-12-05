@@ -66,6 +66,8 @@ export interface SupabaseAuthUser {
   id: string;
   email: string;
   name: string | null;
+  providers: string[];
+  emailConfirmedAt: string | null;
   createdAt: string;
   lastSignInAt: string | null;
 }

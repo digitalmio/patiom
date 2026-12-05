@@ -255,11 +255,31 @@ export async function listClientsImpl(ref: string): Promise<ClientSummary[]> {
 }
 
 
+function toProviders(value: unknown, fallback: unknown): string[] {
+  let list: unknown[] = [];
+  if (Array.isArray(value)) {
+    list = value;
+  } else if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {
+      // Not JSON; fall back to the provider field below.
+    }
+  }
+  if (list.length === 0 && typeof fallback === "string" && fallback) {
+    list = [fallback];
+  }
+  return [...new Set(list.map(String).filter(Boolean))];
+}
+
 function toAuthUser(row: Record<string, unknown>): SupabaseAuthUser {
   return {
     id: String(row.id ?? ""),
     email: String(row.email ?? ""),
     name: row.name ? String(row.name) : null,
+    providers: toProviders(row.providers, row.provider),
+    emailConfirmedAt: row.email_confirmed_at ? String(row.email_confirmed_at) : null,
     createdAt: String(row.created_at ?? ""),
     lastSignInAt: row.last_sign_in_at ? String(row.last_sign_in_at) : null,
   };
@@ -276,11 +296,11 @@ export async function searchAuthUsers(
   query: string,
 ): Promise<SupabaseAuthUser[]> {
   const term = query.trim().slice(0, 100);
-  const clauses = ["email is not null", "email <> ''"];
+  const clauses = ["u.email is not null", "u.email <> ''"];
   if (term) {
     const contains = sqlLiteral(`%${term}%`);
     clauses.push(
-      `(email ilike ${contains} or coalesce(raw_user_meta_data->>'full_name', '') ilike ${contains})`,
+      `(u.email ilike ${contains} or coalesce(u.raw_user_meta_data->>'full_name', '') ilike ${contains})`,
     );
   }
 
@@ -288,11 +308,23 @@ export async function searchAuthUsers(
     await runQuery(
       accessToken,
       project.ref,
-      `select id, email, raw_user_meta_data->>'full_name' as name,
-              created_at, last_sign_in_at
-       from auth.users
+      `select u.id, u.email,
+              coalesce(
+                nullif(u.raw_user_meta_data->>'full_name', ''),
+                nullif(u.raw_user_meta_data->>'name', ''),
+                nullif(u.raw_user_meta_data->>'user_name', ''),
+                nullif(u.raw_user_meta_data->>'preferred_username', '')
+              ) as name,
+              u.raw_app_meta_data->>'provider' as provider,
+              coalesce((
+                select jsonb_agg(distinct i.provider)
+                from auth.identities i
+                where i.user_id = u.id
+              ), '[]'::jsonb) as providers,
+              u.email_confirmed_at, u.created_at, u.last_sign_in_at
+       from auth.users u
        where ${clauses.join(" and ")}
-       order by created_at desc
+       order by u.created_at desc
        limit 20;`,
     ),
   );
@@ -309,10 +341,22 @@ export async function getAuthUserById(
     await runQuery(
       accessToken,
       project.ref,
-      `select id, email, raw_user_meta_data->>'full_name' as name,
-              created_at, last_sign_in_at
-       from auth.users
-       where id = ${sqlLiteral(id)}
+      `select u.id, u.email,
+              coalesce(
+                nullif(u.raw_user_meta_data->>'full_name', ''),
+                nullif(u.raw_user_meta_data->>'name', ''),
+                nullif(u.raw_user_meta_data->>'user_name', ''),
+                nullif(u.raw_user_meta_data->>'preferred_username', '')
+              ) as name,
+              u.raw_app_meta_data->>'provider' as provider,
+              coalesce((
+                select jsonb_agg(distinct i.provider)
+                from auth.identities i
+                where i.user_id = u.id
+              ), '[]'::jsonb) as providers,
+              u.email_confirmed_at, u.created_at, u.last_sign_in_at
+       from auth.users u
+       where u.id = ${sqlLiteral(id)}
        limit 1;`,
     ),
   );

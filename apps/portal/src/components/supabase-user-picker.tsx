@@ -9,11 +9,41 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Badge } from "./ui/badge";
 import { Input } from "./ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
 import { searchProjectUsers } from "@/server/clients";
 import type { SupabaseAuthUser } from "@/server/types";
+
+function providerLabel(provider: string): string {
+  switch (provider) {
+    case "email":
+      return "Email";
+    case "github":
+      return "GitHub";
+    case "google":
+      return "Google";
+    case "gitlab":
+      return "GitLab";
+    case "azure":
+      return "Azure";
+    case "apple":
+      return "Apple";
+    default:
+      return provider.charAt(0).toUpperCase() + provider.slice(1);
+  }
+}
+
+function formatCreated(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 export function SupabaseUserPicker({
   projectRef,
@@ -156,8 +186,30 @@ export function SupabaseUserPicker({
                 <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{user.email}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">
-                    {user.name ?? "No display name"}
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-[11px] text-muted-foreground">
+                      {user.name ?? "No display name"}
+                    </span>
+                    {user.providers.map((provider) => (
+                      <Badge
+                        key={provider}
+                        variant="outline"
+                        className="px-1.5 py-0 text-[9px] font-normal"
+                      >
+                        {providerLabel(provider)}
+                      </Badge>
+                    ))}
+                    {!user.emailConfirmedAt ? (
+                      <Badge
+                        variant="warning"
+                        className="px-1.5 py-0 text-[9px] font-normal"
+                      >
+                        Unconfirmed
+                      </Badge>
+                    ) : null}
+                  </span>
+                  <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                    Created {formatCreated(user.createdAt)}
                   </span>
                 </span>
                 {value?.id === user.id ? (
