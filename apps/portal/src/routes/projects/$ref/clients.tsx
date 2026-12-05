@@ -1,7 +1,8 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Fingerprint, KeyRound, Loader2, Plus, RefreshCw, Search, Trash2, UserRound } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { Fingerprint, KeyRound, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { OneTimeSecret } from "@/components/one-time-secret";
+import { SupabaseUserPicker } from "@/components/supabase-user-picker";
 import { useProject } from "@/components/project-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClient, revokeClient, rotateClient, searchProjectUsers } from "@/server/clients";
+import { createClient, revokeClient, rotateClient } from "@/server/clients";
 import type { SupabaseAuthUser } from "@/server/types";
 
 export const Route = createFileRoute("/projects/$ref/clients")({
@@ -38,48 +39,13 @@ function ClientsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [secret, setSecret] = useState<{ label: string; value: string } | null>(null);
-  const [userQuery, setUserQuery] = useState("");
-  const [users, setUsers] = useState<SupabaseAuthUser[]>([]);
   const [selectedUser, setSelectedUser] = useState<SupabaseAuthUser | null>(null);
-  const [userPending, setUserPending] = useState(false);
-  const [userError, setUserError] = useState<string | null>(null);
 
   function openCreate() {
     setError(null);
-    setUserQuery("");
-    setUsers([]);
     setSelectedUser(null);
-    setUserError(null);
     setOpen(true);
   }
-
-  useEffect(() => {
-    if (!open || selectedUser) return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setUserPending(true);
-      setUserError(null);
-      try {
-        const results = await searchProjectUsers({
-          data: { ref: detail.ref, query: userQuery },
-        });
-        if (!cancelled) setUsers(results);
-      } catch (cause) {
-        if (!cancelled) {
-          setUsers([]);
-          setUserError(
-            cause instanceof Error ? cause.message : "Could not load Supabase users.",
-          );
-        }
-      } finally {
-        if (!cancelled) setUserPending(false);
-      }
-    }, 200);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [open, selectedUser, userQuery, detail.ref]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -280,87 +246,11 @@ function ClientsPage() {
             </div>
             <div className="space-y-2">
               <Label>Assign to Supabase user</Label>
-              {selectedUser ? (
-                <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{selectedUser.email}</p>
-                    {selectedUser.name ? (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {selectedUser.name}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedUser(null);
-                      setUserQuery("");
-                    }}
-                  >
-                    Change
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      value={userQuery}
-                      onChange={(event) => setUserQuery(event.target.value)}
-                      placeholder="Search by email or name"
-                      autoComplete="off"
-                      className="pl-9"
-                    />
-                  </div>
-                  <div className="max-h-52 overflow-y-auto rounded-md border">
-                    {userPending ? (
-                      <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
-                        <Loader2 className="animate-spin" />
-                        Searching…
-                      </div>
-                    ) : userError ? (
-                      <p className="px-3 py-3 text-sm text-destructive">{userError}</p>
-                    ) : users.length === 0 ? (
-                      <div className="px-3 py-3 text-sm leading-relaxed text-muted-foreground">
-                        No users found.{" "}
-                        <a
-                          href={`https://supabase.com/dashboard/project/${detail.ref}/auth/users`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-medium text-foreground underline underline-offset-4"
-                        >
-                          Invite one in Supabase
-                        </a>
-                        .
-                      </div>
-                    ) : (
-                      users.map((user) => (
-                        <button
-                          key={user.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedUser(user);
-                            setUserQuery("");
-                          }}
-                          className="flex w-full items-start gap-3 border-b px-3 py-2.5 text-left transition last:border-b-0 hover:bg-muted"
-                        >
-                          <UserRound className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">
-                              {user.email}
-                            </span>
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {user.name ?? "No display name"}
-                            </span>
-                          </span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </>
-              )}
+              <SupabaseUserPicker
+                projectRef={detail.ref}
+                value={selectedUser}
+                onChange={setSelectedUser}
+              />
               <input type="hidden" name="subjectUserId" value={selectedUser?.id ?? ""} />
               <p className="text-xs text-muted-foreground">
                 The client acts as this Supabase user. Existing RLS policies and code
