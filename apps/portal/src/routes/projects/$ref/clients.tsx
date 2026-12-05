@@ -317,7 +317,7 @@ function ClientsPage() {
                   <div className="max-h-52 overflow-y-auto rounded-md border">
                     {userPending ? (
                       <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
-                        <Loader2 className=" animate-spin" />
+                        <Loader2 className="animate-spin" />
                         Searching…
                       </div>
                     ) : userError ? (

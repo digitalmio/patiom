@@ -278,10 +278,9 @@ export async function searchAuthUsers(
   const term = query.trim().slice(0, 100);
   const clauses = ["email is not null", "email <> ''"];
   if (term) {
-    const prefix = sqlLiteral(`${term}%`);
     const contains = sqlLiteral(`%${term}%`);
     clauses.push(
-      `(email ilike ${prefix} or coalesce(raw_user_meta_data->>'full_name', '') ilike ${contains})`,
+      `(email ilike ${contains} or coalesce(raw_user_meta_data->>'full_name', '') ilike ${contains})`,
     );
   }
 
