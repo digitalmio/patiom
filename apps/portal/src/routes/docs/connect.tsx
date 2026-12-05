@@ -122,7 +122,9 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
   -f packages/schema/sql/0005_client_usage.sql
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
-  -f packages/schema/sql/0006_audit_events.sql`}
+  -f packages/schema/sql/0006_audit_events.sql
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
+  -f packages/schema/sql/0007_client_subject_user.sql`}
       />
       <p>Then add the issuer in Supabase:</p>
       <blockquote>
@@ -135,22 +137,13 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
         code="https://<project-ref>.patiom.run"
       />
       <p>
-        Finally, register the project. For local development, <code>pnpm seed</code> writes
-        the JSON store the local API reads. For production, put the record in the{" "}
-        <code>PROJECTS</code> KV namespace:
+        The hosted dashboard registers the project in D1 when you click{" "}
+        <strong>Set up</strong>. The <code>PROJECTS</code> KV namespace is a
+        60-second cache, not a registration step. For local development,{" "}
+        <code>pnpm seed</code> writes the JSON store the local API reads. For
+        self-hosting, run the dashboard with <code>CONTROL_DB</code> bound and
+        use <strong>Connect project</strong>; the API reads D1.
       </p>
-      <CodeBlock
-        title="Register the project"
-        language="bash"
-        code={`# local development
-pnpm seed
-
-# production KV
-pnpm --filter @patiom/api exec wrangler kv key put --binding PROJECTS \\
-  "project:<ref>" \\
-  '{"ref":"<ref>","supabaseUrl":"https://<ref>.supabase.co","publishableKey":"sb_publishable_...","issuerBase":"patiom.run","status":"ready","createdAt":"..."}' \\
-  --remote`}
-      />
 
       <h2>Permissions used</h2>
       <p>

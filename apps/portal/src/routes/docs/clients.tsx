@@ -26,16 +26,17 @@ function ClientsPage() {
       <h2>Create a client</h2>
       <p>
         In the dashboard: open your project → <strong>API clients</strong> →{" "}
-        <strong>New client</strong>. Give it a name, the scopes it may request, and the
-        customer&apos;s email. The secret is shown once and stored hashed in your Supabase
-        database.
+        <strong>New client</strong>. Give it a name, the scopes it may request, and
+        choose the Supabase Auth user it should act as. The user must already exist in
+        the project; the picker links to Supabase Auth if you need to invite them. The
+        secret is shown once and stored hashed in your Supabase database.
       </p>
       <p>
-        Dashboard-created clients are always owned by the Patiom user who created
-        them. The customer email is required and becomes the token&apos;s{" "}
-        <code>email</code> claim; it does not transfer ownership. Use the{" "}
-        <code>email</code> or <code>client_id</code> claim in RLS when you need
-        per-customer isolation.
+        A client is assigned to that Supabase user. Its tokens carry the user&apos;s{" "}
+        <code>auth.uid()</code>, so existing RLS policies and application code keep
+        working unchanged. The Patiom user remains the dashboard owner for listing,
+        rotation, and revocation; the selected Supabase user is the token subject. No
+        schema, RLS, or query changes are required.
       </p>
       <p>
         Scopes are free-form tokens such as <code>read:items</code> or{" "}
@@ -53,7 +54,8 @@ function ClientsPage() {
       <p>
         If your app has its own control panel, it can create clients on behalf of the
         signed-in Supabase user. Send that user&apos;s access token to{" "}
-        <code>https://api.patiom.run</code>. Never use a service-role key.
+        <code>https://api.patiom.run</code>. Never use a service-role key. Admin-API
+        clients already act as that project user.
       </p>
       <CodeBlock
         title="Create a client"

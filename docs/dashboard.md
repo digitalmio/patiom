@@ -80,6 +80,7 @@ The schema is in `packages/control/migrations`:
 - `0002_better_auth.sql` — `user`, `session`, `account`, `verification`
 - `0003_connections.sql` — Supabase Management connections
 - `0004_legacy_projects.sql` — marks pre-auth projects as claimable
+- `0005_otp_rate_limits.sql` — D1-backed login-code send limits
 
 Create D1 and apply migrations:
 
@@ -131,7 +132,8 @@ When an owner clicks **Connect project**:
    from the projects the grant can see, and upserts a `connections` row.
 4. Pre-auth project records that belong to that organization are claimed by
    the signed-in user. Existing clients are reassigned from the legacy owner
-   id to a UUID derived from the Patiom user id.
+   id to the Patiom user for dashboard ownership; `subject_user_id` is
+   backfilled and matched to a real Supabase Auth user by email where possible.
 
 The dashboard then lists projects across every connection. A project record
 stores `connection_id`, and every Management API call uses that connection's
@@ -146,7 +148,8 @@ When an owner clicks **Set up** on a project:
 2. It checks that `https://<ref>.<ISSUER_BASE>` serves OIDC discovery.
 3. It runs `0003_patiom_schema.sql`, `0001_patiom.sql`,
    `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`,
-   `0005_client_usage.sql`, and `0006_audit_events.sql` through
+   `0005_client_usage.sql`, `0006_audit_events.sql`, and
+   `0007_client_subject_user.sql` through
    `POST /v1/projects/{ref}/database/query`. `0003` renames an existing
    `zelko` schema in place and preserves data.
 4. It adds `https://<ref>.<ISSUER_BASE>` as a Custom OIDC provider via
@@ -186,32 +189,33 @@ cross join lateral (
 ) q;
 ```
 
-`auth.uid()` therefore returns a stable UUID derived from the **Patiom user
-id**, not a Supabase platform account id. `0002_owner_ids.sql` drops the old
-foreign key from `patiom.clients.user_id` to `auth.users(id)` so these ids are
-valid owners. Projects migrated from the original `zelko` schema keep temporary
-`public.zelko_*` aliases until `0004_drop_zelko_aliases.sql` is applied after
-the deploy. Client rows, hashes, and secrets still live only in the customer's
-database. The portal never stores a client secret after the one-time display.
+The management query sets `request.jwt.claims` to the Patiom user UUID so the
+dashboard can list and manage clients owned by that Patiom user. That is only
+for management. Each client also has a `subject_user_id`: the Supabase Auth
+user the token acts as. `patiom.verify_client` returns that as `user_id`, so the
+JWT `sub` is the selected Supabase user and `auth.uid()` matches a real
+`auth.users` row.
 
-Clients created by the older admin API (project user JWTs) keep working at the
-token endpoint. A project record may carry a `legacyOwnerId`; the first visit
-reassigns those rows to the Patiom user UUID so they appear in the dashboard.
+`0002_owner_ids.sql` dropped the old foreign key from
+`patiom.clients.user_id` to `auth.users(id)` so Patiom owner ids are valid
+management owners. `0007_client_subject_user.sql` adds `subject_user_id`,
+backfills existing rows, and updates the create/verify functions. Client rows,
+hashes, and secrets still live only in the customer's database. The portal
+never stores a client secret after the one-time display.
 
-The two ownership paths are separate by design:
+The two paths are separate by design:
 
-- **Dashboard clients** are owned by the Patiom user. They are intended for
-  the app owner's own machine integrations, one per customer.
-- **Admin API clients** are owned by the signed-in project auth user. They are
-  intended for apps that let each end-customer create their own credentials.
+- **Dashboard clients** are owned by the Patiom user for management. The owner
+  chooses an existing Supabase Auth user, and tokens act as that user.
+- **Admin API clients** are created by the signed-in project auth user. Their
+  tokens act as that project user.
 
 A client created in one path does not appear in the other, but both are
-verified by the same token endpoint and both work with RLS.
+verified by the same token endpoint and both work with unchanged RLS.
 
-The customer email on the create form is required and becomes the token's
-`email` claim. It is stored in the customer's database, not in Patiom's control
-plane. Dashboard clients are always owned by the Patiom user; use `email` or
-`client_id` in RLS for per-customer isolation.
+The customer email is no longer just a claim. It identifies the Supabase Auth
+user the token acts as, so that user must already exist in the project. The
+email is stored in the customer's database, not in Patiom's control plane.
 
 ## Domains
 

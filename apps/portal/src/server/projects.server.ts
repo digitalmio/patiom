@@ -5,6 +5,7 @@ import schema0003 from "../../../../packages/schema/sql/0003_patiom_schema.sql?r
 import schema0004 from "../../../../packages/schema/sql/0004_drop_zelko_aliases.sql?raw";
 import schema0005 from "../../../../packages/schema/sql/0005_client_usage.sql?raw";
 import schema0006 from "../../../../packages/schema/sql/0006_audit_events.sql?raw";
+import schema0007 from "../../../../packages/schema/sql/0007_client_subject_user.sql?raw";
 import {
   ensureOidcProvider,
   getPublishableKey,
@@ -251,7 +252,7 @@ export async function onboardProjectImpl(ref: string): Promise<{
   await runQuery(
     accessToken,
     ref,
-    `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}\n\n${schema0005}\n\n${schema0006}`,
+    `${schema0003}\n\n${schema0001}\n\n${schema0002}\n\n${schema0004}\n\n${schema0005}\n\n${schema0006}\n\n${schema0007}`,
   );
   const oidc = await ensureOidcProvider(accessToken, ref, issuer);
   const publishableKey = await getPublishableKey(accessToken, ref);

@@ -25,12 +25,19 @@ function GettingStartedPage() {
     >
       <h2>How it works</h2>
       <p>
-        You create one <strong>client</strong> per customer or machine. The client
-        authenticates with a client id and secret, receives a short-lived ES256 JWT, and
-        sends that JWT to Supabase with the project&apos;s publishable key. Supabase
-        verifies the token through a Custom OIDC provider and your existing RLS policies
-        decide which rows and actions are allowed.
+        You create one <strong>client</strong> per customer or machine and assign it to
+        that customer&apos;s Supabase Auth user. The client authenticates with a client id
+        and secret, receives a short-lived ES256 JWT, and sends that JWT to Supabase with
+        the project&apos;s publishable key. Supabase verifies the token through a Custom
+        OIDC provider and your existing RLS policies decide which rows and actions are
+        allowed.
       </p>
+      <DocNote title="Your code stays the same" variant="success">
+        Each client is assigned to a Supabase Auth user, and its token carries that
+        user&apos;s <code>auth.uid()</code>. Existing RLS policies,{" "}
+        <code>auth.users</code> foreign keys, and application code keep working
+        unchanged. No schema, RLS, or query changes are required.
+      </DocNote>
       <table>
         <thead>
           <tr>

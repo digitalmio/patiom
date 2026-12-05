@@ -41,8 +41,9 @@ function SupabasePage() {
       <p>
         Supabase exposes the JWT through <code>auth.jwt()</code>. Patiom sets{" "}
         <code>tenant_id</code>, <code>client_id</code>, <code>scopes</code>, and{" "}
-        <code>scope</code>, and sets <code>sub</code> to a UUID so <code>auth.uid()</code>{" "}
-        works.
+        <code>scope</code>, and sets <code>sub</code> to the assigned Supabase
+        user&apos;s UUID so <code>auth.uid()</code> matches an existing{" "}
+        <code>auth.users</code> user.
       </p>
       <CodeBlock
         title="Inspect claims"

@@ -1,6 +1,6 @@
 import "@tanstack/react-start/server-only";
 import { runQuery } from "./management.server";
-import { normalizeEmail, normalizeName, normalizeScopes } from "../lib/clients";
+import { normalizeName, normalizeScopes } from "../lib/clients";
 import { putProject } from "./control.server";
 import { requireProjectAccess } from "./projects.server";
 import { portalUserUuid } from "./session.server";
@@ -9,6 +9,7 @@ import type {
   ClientSummary,
   ProjectRecord,
   SessionUser,
+  SupabaseAuthUser,
   TokenStats,
 } from "./types";
 
@@ -253,23 +254,105 @@ export async function listClientsImpl(ref: string): Promise<ClientSummary[]> {
   return listClientsForProject(accessToken, user, project);
 }
 
+
+function toAuthUser(row: Record<string, unknown>): SupabaseAuthUser {
+  return {
+    id: String(row.id ?? ""),
+    email: String(row.email ?? ""),
+    name: row.name ? String(row.name) : null,
+    createdAt: String(row.created_at ?? ""),
+    lastSignInAt: row.last_sign_in_at ? String(row.last_sign_in_at) : null,
+  };
+}
+
+/**
+ * Reads the project's Auth users through the Management API SQL endpoint.
+ * The OAuth `auth:read` scope only covers auth config/SAML, not users, but
+ * `database:write` already lets the dashboard run this minimal query.
+ */
+export async function searchAuthUsers(
+  accessToken: string,
+  project: ProjectRecord,
+  query: string,
+): Promise<SupabaseAuthUser[]> {
+  const term = query.trim().slice(0, 100);
+  const clauses = ["email is not null", "email <> ''"];
+  if (term) {
+    const prefix = sqlLiteral(`${term}%`);
+    const contains = sqlLiteral(`%${term}%`);
+    clauses.push(
+      `(email ilike ${prefix} or coalesce(raw_user_meta_data->>'full_name', '') ilike ${contains})`,
+    );
+  }
+
+  const rows = rowsFrom(
+    await runQuery(
+      accessToken,
+      project.ref,
+      `select id, email, raw_user_meta_data->>'full_name' as name,
+              created_at, last_sign_in_at
+       from auth.users
+       where ${clauses.join(" and ")}
+       order by created_at desc
+       limit 20;`,
+    ),
+  );
+  return rows.map(toAuthUser);
+}
+
+export async function getAuthUserById(
+  accessToken: string,
+  project: ProjectRecord,
+  id: string,
+): Promise<SupabaseAuthUser | null> {
+  if (!UUID_RE.test(id)) return null;
+  const rows = rowsFrom(
+    await runQuery(
+      accessToken,
+      project.ref,
+      `select id, email, raw_user_meta_data->>'full_name' as name,
+              created_at, last_sign_in_at
+       from auth.users
+       where id = ${sqlLiteral(id)}
+       limit 1;`,
+    ),
+  );
+  const row = rows[0];
+  return row ? toAuthUser(row) : null;
+}
+
+export async function searchAuthUsersImpl(
+  ref: string,
+  query: string,
+): Promise<SupabaseAuthUser[]> {
+  const { project, accessToken } = await requireProjectAccess(ref);
+  return searchAuthUsers(accessToken, project, query);
+}
+
 export async function createClientImpl(data: {
   ref: string;
   name: string;
   scopes: string[];
-  email?: string | null;
+  subjectUserId: string;
 }): Promise<{ clientId: string; clientSecret: string }> {
   const { user, project, accessToken } = await requireProjectAccess(data.ref);
   const name = normalizeName(data.name);
   const scopes = normalizeScopes(data.scopes);
-  const email = normalizeEmail(data.email);
-  if (!email) throw new Error("Enter the customer email for this client.");
+  const subjectUserId = data.subjectUserId.trim();
+  if (!subjectUserId) {
+    throw new Error("Choose the Supabase user this client should act as.");
+  }
+
+  const subject = await getAuthUserById(accessToken, project, subjectUserId);
+  if (!subject) {
+    throw new Error("That Supabase user was not found in this project.");
+  }
 
   const rows = await ownerQuery(
     accessToken,
     user,
     project,
-    `select client_id, client_secret from public.patiom_create_client(${sqlLiteral(name)}, ${sqlArray(scopes)}, ${sqlNullableText(email)});`,
+    `select client_id, client_secret from public.patiom_create_client(${sqlLiteral(name)}, ${sqlArray(scopes)}, ${sqlNullableText(subject.email)}, ${sqlLiteral(subjectUserId)}::uuid);`,
   );
   const row = rows[0];
   if (!row) throw new Error("Patiom could not create the client.");

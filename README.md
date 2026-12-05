@@ -274,9 +274,9 @@ on a cache miss. The dashboard writes both on onboarding and settings changes.
 - `patiom.verify_client` is callable by `anon`; the client secret is the
   credential. High-entropy secrets plus the token endpoint rate limit protect
   it. A per-tenant shared secret or Edge Function is the hardening step.
-- `sub` is a UUID, so `auth.uid()` works. For dashboard-created clients it is
-  a stable UUID derived from the Patiom user id; custom claims drive
-  `auth.jwt()` policies.
+- `sub` is the Supabase Auth user the client is assigned to, so `auth.uid()`
+  and existing user-level RLS keep working. Dashboard clients use the user
+  selected by email; admin-API clients use the project user.
 - The admin API trusts only the customer's Supabase Auth JWTs verified against
   the project JWKS.
 - The dashboard stores Supabase Management access/refresh tokens in D1

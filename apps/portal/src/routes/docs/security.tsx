@@ -95,7 +95,10 @@ secrets:read`}
       <ul>
         <li>Your database password.</li>
         <li>Your service-role or secret key.</li>
-        <li>Your users&apos; passwords or sessions.</li>
+        <li>
+          Your users&apos; passwords or sessions. When assigning a client, Patiom
+          reads only the user&apos;s id, email, and display name.
+        </li>
         <li>Your application table data, copied or exported.</li>
         <li>Your client secrets after the one-time display.</li>
       </ul>
@@ -118,12 +121,23 @@ secrets:read`}
             <td>Shown once to the owner; never stored by Patiom.</td>
           </tr>
           <tr>
-            <td>Project registry, owner/org mapping</td>
-            <td>Patiom control plane (Cloudflare KV).</td>
+            <td>Project registry, Patiom users, Supabase connections</td>
+            <td>Patiom control plane (Cloudflare D1).</td>
           </tr>
           <tr>
-            <td>OAuth access and refresh tokens</td>
-            <td>Patiom control plane KV, server-side only.</td>
+            <td>Patiom sessions</td>
+            <td>Patiom control plane D1, server-side only.</td>
+          </tr>
+          <tr>
+            <td>Supabase users selected for clients</td>
+            <td>
+              Read on demand from the project through the Management API SQL
+              endpoint. Only the selected id, email, and display name are used.
+            </td>
+          </tr>
+          <tr>
+            <td>Management OAuth access and refresh tokens</td>
+            <td>Patiom control plane D1 (`connections`), server-side only.</td>
           </tr>
           <tr>
             <td>Signing key</td>
@@ -136,7 +150,8 @@ secrets:read`}
       <ul>
         <li>ES256, 15-minute default expiry, configurable per project (60–3600 seconds), no refresh token.</li>
         <li>
-          <code>sub</code> is a UUID so <code>auth.uid()</code> works.
+          <code>sub</code> is the assigned Supabase Auth user UUID, so{" "}
+          <code>auth.uid()</code> and existing user-level RLS work unchanged.
         </li>
         <li>
           <code>role=authenticated</code> and <code>aud=authenticated</code>.

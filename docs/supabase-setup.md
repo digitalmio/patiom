@@ -43,8 +43,8 @@ Requirements met by the API:
 - asymmetric ES256 JWT with a `kid`
 - `iss` exactly matches the issuer URL
 - `role: authenticated`
-- `sub` is a UUID (the client owner; dashboard-created clients use a stable UUID
-  derived from the Patiom user id, admin-API clients use the project auth user id)
+- `sub` is the Supabase Auth user the client is assigned to (dashboard clients
+  use the selected user; admin-API clients use the project auth user)
 - optional `email`, `tenant_id`, `client_id`, `scopes` claims
 
 ## 3. Create an RLS-protected table
@@ -79,9 +79,10 @@ create policy "patiom insert own items"
   );
 ```
 
-`auth.uid()` works because Patiom sets `sub` to a UUID. Dashboard-created
-clients use a stable UUID derived from the Patiom user id; clients created
-through the admin API use the project auth user id.
+`auth.uid()` works because Patiom sets `sub` to the assigned Supabase Auth
+user's UUID. Dashboard-created clients use the user selected by email; clients
+created through the admin API use the project auth user. Existing user-level
+RLS and `auth.users` foreign keys keep working unchanged.
 Use `auth.jwt()->>'sub'` if you ever issue tokens with a non-UUID subject.
 
 ## 4. Create a client

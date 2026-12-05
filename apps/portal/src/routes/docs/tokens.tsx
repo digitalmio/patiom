@@ -110,7 +110,10 @@ Content-Type: application/x-www-form-urlencoded"
             <td>
               <code>sub</code>
             </td>
-            <td>The client owner UUID (organization or project user).</td>
+            <td>
+              The Supabase Auth user the client is assigned to. Dashboard clients
+              use the selected user; admin-API clients use the project user.
+            </td>
           </tr>
           <tr>
             <td>
@@ -157,8 +160,7 @@ Content-Type: application/x-www-form-urlencoded"
               <code>email</code>
             </td>
             <td>
-              Customer email set on the client. Required for dashboard-created
-              clients; admin-API clients may inherit the project user&apos;s email.
+              The assigned Supabase user&apos;s email, when available.
             </td>
           </tr>
           <tr>

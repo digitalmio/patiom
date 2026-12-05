@@ -32,7 +32,8 @@
 
 - `patiom` schema: clients, settings, audit, schema version.
 - Security-definer RPCs:
-  - `public.patiom_create_client(name, scopes, email)` — `auth.uid()`
+  - `public.patiom_create_client(name, scopes, email, subject_user_id)` —
+    `auth.uid()` for management, explicit subject for dashboard clients
   - `public.patiom_list_clients()`
   - `public.patiom_revoke_client(id)`
   - `public.patiom_rotate_client(id)`
@@ -51,7 +52,7 @@
 1. Log in with email OTP or GitHub (Better Auth + D1).
 2. Connect a Supabase organization (Management API OAuth), then
    `GET /v1/projects` with that connection's token.
-3. Install `0003_patiom_schema.sql`, `0001_patiom.sql`, `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`, and `0005_client_usage.sql` via Management API SQL. `0003` renames an existing `zelko` schema in place.
+3. Install `0003_patiom_schema.sql`, `0001_patiom.sql`, `0002_owner_ids.sql`, `0004_drop_zelko_aliases.sql`, `0005_client_usage.sql`, `0006_audit_events.sql`, and `0007_client_subject_user.sql` via Management API SQL. `0003` renames an existing `zelko` schema in place.
 4. Add `https://<ref>.patiom.run` via Management API third-party auth.
 5. Fetch the publishable key.
 6. Register the project in Patiom's control plane.
@@ -61,13 +62,16 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
 ### Dashboard client CRUD
 
 1. The dashboard sends one Management API SQL statement.
-2. A `MATERIALIZED` CTE sets `request.jwt.claims` to a UUID derived from the
-   Patiom user id and `role=authenticated`.
-3. The statement calls the existing `public.patiom_*` RPC.
-4. `auth.uid()` returns the Patiom user UUID. Client rows and hashes stay in
-   the customer's database; the secret is returned once and never stored.
-5. `0002_owner_ids.sql` removed the `auth.users` foreign key so these owner
-   ids are valid `patiom.clients.user_id` values.
+2. A `MATERIALIZED` CTE sets `request.jwt.claims` to the Patiom user UUID and
+   `role=authenticated` so the dashboard can manage that user's clients.
+3. The statement calls the existing `public.patiom_*` RPC with an explicit
+   `subject_user_id` for new dashboard clients.
+4. `patiom.clients.user_id` stays the Patiom management owner;
+   `subject_user_id` is the Supabase Auth user the token acts as. Client rows
+   and hashes stay in the customer's database; the secret is returned once and
+   never stored.
+5. `0002_owner_ids.sql` removed the `auth.users` foreign key for the management
+   owner. `0007_client_subject_user.sql` adds the real user subject.
 
 ### End-user client creation (optional admin API)
 
@@ -100,7 +104,7 @@ The same steps are available as `pnpm onboard` with a scoped PAT.
 4. Patiom mints an ES256 JWT with the project's configured lifetime (default 15 minutes):
    - `iss` = issuer host
    - `aud` = `authenticated`
-   - `sub` = Supabase user UUID
+   - `sub` = the assigned Supabase Auth user UUID (`auth.users.id`)
    - `role` = `authenticated`
    - `tenant_id` = project ref
    - `client_id`, `credential_type`, `scopes`, `scope`, `email`

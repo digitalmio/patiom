@@ -54,6 +54,14 @@ export interface ProjectRecord {
   accessTokenTtlSeconds: number;
 }
 
+export interface SupabaseAuthUser {
+  id: string;
+  email: string;
+  name: string | null;
+  createdAt: string;
+  lastSignInAt: string | null;
+}
+
 export interface ClientSummary {
   id: string;
   name: string;
