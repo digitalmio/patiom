@@ -16,17 +16,24 @@ export const Route = createFileRoute("/projects/$ref")({
   component: ProjectLayout,
 });
 
-function ProjectError() {
+function ProjectError({ error }: { error: unknown }) {
+  const message =
+    error instanceof Error
+      ? error.message
+      : "It may belong to another Patiom account, or the connection needs to be reauthorized.";
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-4 px-5 text-center">
       <p className="eyebrow">Project</p>
       <h1 className="text-2xl font-medium tracking-[-0.03em]">Project not available</h1>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        It may belong to another Supabase account, or it has not been connected yet.
-      </p>
-      <Button asChild>
-        <Link to="/">Back to projects</Link>
-      </Button>
+      <p className="text-sm leading-relaxed text-muted-foreground">{message}</p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button asChild>
+          <Link to="/">Back to projects</Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link to="/connect">Reconnect Supabase</Link>
+        </Button>
+      </div>
     </div>
   );
 }

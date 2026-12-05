@@ -16,6 +16,12 @@ export interface ConnectionRecord {
   /** Unix milliseconds. */
   accessExpiresAt: number;
   scopes: string | null;
+  status: "active" | "reauth_required";
+  lastError: string | null;
+  lastRefreshedAt: string | null;
+  /** Unix milliseconds. Internal refresh lease. */
+  refreshLockUntil: number | null;
+  refreshLockId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -23,6 +29,8 @@ export interface ConnectionRecord {
 export interface ConnectionSummary {
   id: string;
   orgSlug: string;
+  status: "active" | "reauth_required";
+  lastError: string | null;
   createdAt: string;
 }
 

@@ -7,6 +7,9 @@
   "observability": {
     "enabled": true
   },
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
   "vars": {
     "DASHBOARD_URL": "https://app.patiom.dev",
     "BETTER_AUTH_URL": "https://app.patiom.dev",

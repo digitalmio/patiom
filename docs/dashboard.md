@@ -81,6 +81,7 @@ The schema is in `packages/control/migrations`:
 - `0003_connections.sql` — Supabase Management connections
 - `0004_legacy_projects.sql` — marks pre-auth projects as claimable
 - `0005_otp_rate_limits.sql` — D1-backed login-code send limits
+- `0006_connection_health.sql` — refresh lease, status, and last refresh error
 
 Create D1 and apply migrations:
 
@@ -138,6 +139,16 @@ When an owner clicks **Connect project**:
 The dashboard then lists projects across every connection. A project record
 stores `connection_id`, and every Management API call uses that connection's
 access token, refreshing it when needed.
+
+Refreshes are serialized with a D1 lease because Supabase rotates refresh
+tokens on every use. A cron runs every 15 minutes and refreshes connections
+expiring within 15 minutes. If Supabase rejects the refresh token, the
+connection is marked `reauth_required` and the dashboard shows **Reconnect
+Supabase** instead of silently dropping projects.
+
+Do not refresh the portal's connection out of band. For one-off SQL use
+`SUPABASE_DB_URL`; for Management API scripts use a separate OAuth app or a
+scoped personal access token.
 
 ## Onboarding
 

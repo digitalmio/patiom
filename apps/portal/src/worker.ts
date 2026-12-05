@@ -1,4 +1,5 @@
 import entry from "@tanstack/react-start/server-entry";
+import { refreshExpiringConnections } from "./server/connections.server";
 import {
   OtpRateLimitError,
   releaseOtpSend,
@@ -66,6 +67,23 @@ async function rateLimitOtpSend(request: Request): Promise<RateLimitedRequest | 
  * waitUntil background task.
  */
 export default {
+  async scheduled(
+    _controller: unknown,
+    _env: unknown,
+    ctx: { waitUntil(promise: Promise<unknown>): void },
+  ): Promise<void> {
+    ctx.waitUntil(
+      refreshExpiringConnections().catch((error) => {
+        console.error(
+          JSON.stringify({
+            event: "connection_refresh_cron_failed",
+            message: error instanceof Error ? error.message : String(error),
+          }),
+        );
+      }),
+    );
+  },
+
   async fetch(request: Request): Promise<Response> {
     const limited = await rateLimitOtpSend(request);
     if (limited instanceof Response) return limited;

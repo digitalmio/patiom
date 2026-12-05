@@ -36,6 +36,9 @@ function ProjectsHome() {
   const router = useRouter();
   const [connectOpen, setConnectOpen] = useState(false);
   const hasConnection = connections.length > 0;
+  const reauthConnections = connections.filter(
+    (connection) => connection.status === "reauth_required",
+  );
 
   if (!session) return null;
 
@@ -84,6 +87,24 @@ function ProjectsHome() {
       {connectError ? (
         <Alert variant="destructive" className="mt-6">
           <AlertDescription>{connectError}</AlertDescription>
+        </Alert>
+      ) : null}
+      {reauthConnections.length > 0 ? (
+        <Alert variant="destructive" className="mt-6">
+          <AlertDescription>
+            Patiom could not refresh the Supabase connection for{" "}
+            <span className="font-mono">
+              {reauthConnections.map((connection) => connection.orgSlug).join(", ")}
+            </span>
+            .{" "}
+            <a
+              href="/connect"
+              className="font-medium underline underline-offset-4"
+            >
+              Reconnect Supabase
+            </a>
+            .
+          </AlertDescription>
         </Alert>
       ) : null}
 

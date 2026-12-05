@@ -30,9 +30,20 @@ interface ConnectionRow {
   refresh_token: string;
   access_expires_at: string;
   scopes: string | null;
+  status: string;
+  last_error: string | null;
+  last_refreshed_at: string | null;
+  refresh_lock_until: string | null;
+  refresh_lock_id: string | null;
   created_at: string;
   updated_at: string;
 }
+
+const CONNECTION_COLUMNS = `
+  id, owner_id, org_slug, access_token, refresh_token, access_expires_at, scopes,
+  status, last_error, last_refreshed_at, refresh_lock_until, refresh_lock_id,
+  created_at, updated_at
+`;
 
 function db() {
   return portalEnv().CONTROL_DB;
@@ -52,6 +63,11 @@ function rowToConnection(row: ConnectionRow): ConnectionRecord {
     refreshToken: row.refresh_token,
     accessExpiresAt: Date.parse(row.access_expires_at),
     scopes: row.scopes,
+    status: row.status === "reauth_required" ? "reauth_required" : "active",
+    lastError: row.last_error,
+    lastRefreshedAt: row.last_refreshed_at,
+    refreshLockUntil: row.refresh_lock_until ? Date.parse(row.refresh_lock_until) : null,
+    refreshLockId: row.refresh_lock_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -60,11 +76,17 @@ function rowToConnection(row: ConnectionRow): ConnectionRecord {
 export async function listConnections(ownerId: string): Promise<ConnectionRecord[]> {
   const result = await db()
     .prepare(
-      `select id, owner_id, org_slug, access_token, refresh_token,
-              access_expires_at, scopes, created_at, updated_at
+      `select ${CONNECTION_COLUMNS}
        from connections where owner_id = ?1 order by created_at asc`,
     )
     .bind(ownerId)
+    .all<ConnectionRow>();
+  return result.results.map(rowToConnection);
+}
+
+export async function listAllConnections(): Promise<ConnectionRecord[]> {
+  const result = await db()
+    .prepare(`select ${CONNECTION_COLUMNS} from connections order by created_at asc`)
     .all<ConnectionRow>();
   return result.results.map(rowToConnection);
 }
@@ -76,6 +98,8 @@ export async function listConnectionSummaries(
   return connections.map((connection) => ({
     id: connection.id,
     orgSlug: connection.orgSlug,
+    status: connection.status,
+    lastError: connection.lastError,
     createdAt: connection.createdAt,
   }));
 }
@@ -83,8 +107,7 @@ export async function listConnectionSummaries(
 export async function getConnection(id: string): Promise<ConnectionRecord | null> {
   const row = await db()
     .prepare(
-      `select id, owner_id, org_slug, access_token, refresh_token,
-              access_expires_at, scopes, created_at, updated_at
+      `select ${CONNECTION_COLUMNS}
        from connections where id = ?1`,
     )
     .bind(id)
@@ -133,77 +156,188 @@ export async function exchangeManagementCode(
   return (await response.json()) as TokenResponse;
 }
 
-async function refreshManagementToken(
-  refreshToken: string,
-): Promise<TokenResponse | null> {
-  const response = await fetch(OAUTH_TOKEN_URL, {
-    method: "POST",
-    headers: {
-      authorization: `Basic ${basicAuth()}`,
-      "content-type": "application/x-www-form-urlencoded",
-      accept: "application/json",
-    },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
-    }),
-  });
-  if (!response.ok) return null;
-  return (await response.json()) as TokenResponse;
+type RefreshResult =
+  | { ok: true; tokens: TokenResponse }
+  | { ok: false; status: number; message: string };
+
+async function refreshManagementToken(refreshToken: string): Promise<RefreshResult> {
+  let response: Response;
+  try {
+    response = await fetch(OAUTH_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        authorization: `Basic ${basicAuth()}`,
+        "content-type": "application/x-www-form-urlencoded",
+        accept: "application/json",
+      },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+      }),
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      status: 0,
+      message: error instanceof Error ? error.message : "network error",
+    };
+  }
+  if (!response.ok) {
+    const message = await response.text().catch(() => "");
+    return { ok: false, status: response.status, message: message.slice(0, 500) };
+  }
+  return { ok: true, tokens: (await response.json()) as TokenResponse };
 }
 
+function changed(result: unknown): number {
+  return Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
+}
+
+async function clearConnectionLock(id: string, lockId: string): Promise<void> {
+  await db()
+    .prepare(
+      `update connections
+       set refresh_lock_until = null, refresh_lock_id = null
+       where id = ?1 and refresh_lock_id = ?2`,
+    )
+    .bind(id, lockId)
+    .run()
+    .catch(() => undefined);
+}
+
+async function markReauthRequired(
+  id: string,
+  lockId: string,
+  message: string,
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db()
+    .prepare(
+      `update connections
+       set status = 'reauth_required', last_error = ?1, updated_at = ?2,
+           refresh_lock_until = null, refresh_lock_id = null
+       where id = ?3 and refresh_lock_id = ?4`,
+    )
+    .bind(message.slice(0, 500), now, id, lockId)
+    .run()
+    .catch(() => undefined);
+}
+
+const REAUTH_MESSAGE =
+  "Reconnect Supabase: this connection needs authorization again.";
+
 /**
- * Returns a usable Management API token, refreshing it when needed and
- * persisting the rotated refresh token.
+ * Returns a usable Management API token. Refresh is serialized with a D1 lease
+ * because Supabase rotates refresh tokens on every use; two concurrent
+ * refreshes would invalidate the stored token.
  */
 export async function connectionAccessToken(
   connection: ConnectionRecord,
 ): Promise<string> {
+  if (connection.status === "reauth_required") {
+    throw new Error(REAUTH_MESSAGE);
+  }
   if (connection.accessExpiresAt > Date.now() + 60_000) return connection.accessToken;
 
-  const refreshed = await refreshManagementToken(connection.refreshToken);
-  if (!refreshed?.access_token) {
-    // Another request may have refreshed first. Use its result instead of
-    // signing the user out on a rotated-token race.
-    const latest = await getConnection(connection.id);
-    if (latest && latest.accessToken !== connection.accessToken) {
-      if (latest.accessExpiresAt > Date.now()) {
-        connection.accessToken = latest.accessToken;
-        connection.refreshToken = latest.refreshToken;
-        connection.accessExpiresAt = latest.accessExpiresAt;
-        return latest.accessToken;
-      }
-    }
-    throw new Error(
-      "Your Supabase connection expired. Reconnect Supabase to keep managing this project.",
-    );
-  }
-
-  const updatedAt = new Date().toISOString();
-  const accessExpiresAt = Date.now() + (refreshed.expires_in ?? 3600) * 1000;
-  const accessExpiresAtIso = new Date(accessExpiresAt).toISOString();
-
-  connection.accessToken = refreshed.access_token;
-  connection.refreshToken = refreshed.refresh_token ?? connection.refreshToken;
-  connection.accessExpiresAt = accessExpiresAt;
-  connection.updatedAt = updatedAt;
-
-  await db()
+  const lockId = crypto.randomUUID();
+  const now = Date.now();
+  const lockUntil = new Date(now + 60_000).toISOString();
+  const acquired = await db()
     .prepare(
       `update connections
-       set access_token = ?1, refresh_token = ?2, access_expires_at = ?3, updated_at = ?4
-       where id = ?5`,
+       set refresh_lock_until = ?1, refresh_lock_id = ?2
+       where id = ?3
+         and status = 'active'
+         and (refresh_lock_until is null or refresh_lock_until < ?4)`,
     )
-    .bind(
-      connection.accessToken,
-      connection.refreshToken,
-      accessExpiresAtIso,
-      updatedAt,
-      connection.id,
-    )
+    .bind(lockUntil, lockId, connection.id, new Date(now).toISOString())
     .run();
 
-  return connection.accessToken;
+  if (changed(acquired) === 0) {
+    const latest = await getConnection(connection.id);
+    if (!latest) throw new Error("That Supabase connection no longer exists.");
+    if (latest.status === "reauth_required") throw new Error(REAUTH_MESSAGE);
+    if (latest.accessExpiresAt > Date.now()) {
+      connection.accessToken = latest.accessToken;
+      connection.accessExpiresAt = latest.accessExpiresAt;
+      return latest.accessToken;
+    }
+    throw new Error("The Supabase connection is refreshing. Try again in a moment.");
+  }
+
+  try {
+    const refreshed = await refreshManagementToken(connection.refreshToken);
+
+    if (!refreshed.ok) {
+      const latest = await getConnection(connection.id);
+      if (
+        latest &&
+        latest.accessToken !== connection.accessToken &&
+        latest.accessExpiresAt > Date.now()
+      ) {
+        return latest.accessToken;
+      }
+      await clearConnectionLock(connection.id, lockId);
+      if ([400, 401, 403, 404].includes(refreshed.status)) {
+        await markReauthRequired(
+          connection.id,
+          lockId,
+          refreshed.message || REAUTH_MESSAGE,
+        );
+        throw new Error(REAUTH_MESSAGE);
+      }
+      throw new Error("Supabase could not refresh the connection. Try again in a moment.");
+    }
+
+    const tokens = refreshed.tokens;
+    if (!tokens.access_token) {
+      await clearConnectionLock(connection.id, lockId);
+      throw new Error("Supabase returned no access token while refreshing the connection.");
+    }
+
+    const updatedAt = new Date().toISOString();
+    const accessExpiresAt = Date.now() + (tokens.expires_in ?? 3600) * 1000;
+    const accessExpiresAtIso = new Date(accessExpiresAt).toISOString();
+    const refreshToken = tokens.refresh_token ?? connection.refreshToken;
+
+    const updated = await db()
+      .prepare(
+        `update connections
+         set access_token = ?1, refresh_token = ?2, access_expires_at = ?3,
+             updated_at = ?4, status = 'active', last_error = null,
+             last_refreshed_at = ?4, refresh_lock_until = null, refresh_lock_id = null
+         where id = ?5 and refresh_lock_id = ?6`,
+      )
+      .bind(
+        tokens.access_token,
+        refreshToken,
+        accessExpiresAtIso,
+        updatedAt,
+        connection.id,
+        lockId,
+      )
+      .run();
+
+    if (changed(updated) === 0) {
+      const latest = await getConnection(connection.id);
+      if (latest?.accessExpiresAt && latest.accessExpiresAt > Date.now()) {
+        return latest.accessToken;
+      }
+      throw new Error("Could not save the refreshed Supabase connection. Try again.");
+    }
+
+    connection.accessToken = tokens.access_token;
+    connection.refreshToken = refreshToken;
+    connection.accessExpiresAt = accessExpiresAt;
+    connection.status = "active";
+    connection.lastError = null;
+    connection.lastRefreshedAt = updatedAt;
+    connection.refreshLockUntil = null;
+    connection.refreshLockId = null;
+    return tokens.access_token;
+  } finally {
+    await clearConnectionLock(connection.id, lockId);
+  }
 }
 
 export async function upsertConnection(data: {
@@ -229,7 +363,8 @@ export async function upsertConnection(data: {
       .prepare(
         `update connections
          set access_token = ?1, refresh_token = ?2, access_expires_at = ?3,
-             scopes = ?4, updated_at = ?5
+             scopes = ?4, updated_at = ?5, status = 'active', last_error = null,
+             refresh_lock_until = null, refresh_lock_id = null
          where id = ?6`,
       )
       .bind(
@@ -390,5 +525,30 @@ export async function claimProjectsForConnection(
     record.ownerEmail = user.email ?? undefined;
     record.connectionId = connection.id;
     await putProject(record);
+  }
+}
+
+/**
+ * Cron entry point: refresh connections that expire within 30 minutes so the
+ * dashboard usually reads a live token instead of refreshing synchronously.
+ */
+export async function refreshExpiringConnections(): Promise<void> {
+  const connections = await listAllConnections();
+  const now = Date.now();
+  for (const connection of connections) {
+    if (connection.status !== "active") continue;
+    if (connection.accessExpiresAt > now + 15 * 60_000) continue;
+    try {
+      await connectionAccessToken(connection);
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: "connection_refresh_failed",
+          connectionId: connection.id,
+          orgSlug: connection.orgSlug,
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
   }
 }
